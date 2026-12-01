@@ -11,9 +11,11 @@ const BOUNCE_FACTOR := 1.6              # v_new = v_old - 1.6 * v_ortho
 const BOUNCE_MIN_SPEED := 100.0         # px/s, slower impacts just stop (no endless micro-bounces)
 const GOO_GRACE := 0.2                  # sec after jumping/shooting off goo before it can grab you again
 const GRAB_RANGE := 12.0                # px gap between us and an entity we can pick up
+const RESPAWN_DELAY := 0.4              # sec lying dead before respawning
 
 var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var dead := false
+var _respawn_timer := 0.0
 var spawn_point: Vector2
 ## True after a goo shot until the player settles on the floor at normal speed.
 ## Only propelled impacts bounce, so normal jumping/landing feels the same as before.
@@ -32,7 +34,8 @@ func _ready() -> void:
 	goo_gun.fired.connect(_on_goo_fired)
 
 func _physics_process(delta: float) -> void:
-	if Input.is_action_pressed("restart"):
+	if Input.is_action_just_pressed("restart"):
+		_flash()
 		respawn()
 		return
 
@@ -42,6 +45,9 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		velocity.x = 0.0
 		move_and_slide()
+		_respawn_timer -= delta
+		if _respawn_timer <= 0.0:
+			respawn()
 		return
 
 	if Input.is_action_just_pressed("grab"):
@@ -158,6 +164,13 @@ func die() -> void:
 	drop_carried()
 	dead = true
 	rotation_degrees = 90.0
+	_respawn_timer = RESPAWN_DELAY
+	_flash()
+
+func _flash() -> void:
+	var world := get_tree().get_first_node_in_group(&"world")
+	if world:
+		world.flash()
 
 func respawn() -> void:
 	dead = false

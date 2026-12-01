@@ -5,6 +5,8 @@ extends Node2D
 ##   "Levels"). On respawn only that level is reset.
 
 const CAMERA_SLIDE_TIME := 0.35
+const FLASH_ALPHA := 0.8       # death flash: starting opacity of the white screen
+const FLASH_TIME := 0.35       # sec to fade out
 
 var levels: Array[Level] = []
 @onready var camera: Camera2D = $Camera2D
@@ -12,9 +14,19 @@ var levels: Array[Level] = []
 var _view := -1          # level the camera shows
 var _checkpoint := -1    # furthest level reached
 var _tween: Tween
+var _flash_rect: ColorRect
+var _flash_tween: Tween
 
 func _ready() -> void:
 	add_to_group(&"world")
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	_flash_rect = ColorRect.new()
+	_flash_rect.color = Color(1, 1, 1, 0)
+	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(_flash_rect)
+	add_child(layer)
 	for child in $Levels.get_children():
 		if child is Level:
 			levels.append(child)
@@ -33,6 +45,14 @@ func _physics_process(_delta: float) -> void:
 	if i > _checkpoint:
 		_checkpoint = i
 		player.set_checkpoint(levels[i].spawn_point())
+
+## Brief white screen flash (on death / restart).
+func flash() -> void:
+	if _flash_tween:
+		_flash_tween.kill()
+	_flash_rect.color.a = FLASH_ALPHA
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(_flash_rect, "color:a", 0.0, FLASH_TIME)
 
 ## Called by the player on respawn: reset the checkpoint level.
 func reset_checkpoint_level() -> void:
