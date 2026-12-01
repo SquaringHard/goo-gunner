@@ -153,6 +153,12 @@ func release() -> void:
 	velocity = Vector2.ZERO
 	_update_platform()
 
+## Pushed sideways by `dx` px (by the player walking into us), stopped by the level.
+## Only when loose: not glued, carried, or stuck on goo.
+func push(dx: float) -> void:
+	if pinned or carrier or GooSplat.find_touching(self, collision_box): return
+	move_and_collide(Vector2(dx, 0.0))
+
 ## Make us solid for the player or not.
 func set_standable(on: bool) -> void:
 	standable = on

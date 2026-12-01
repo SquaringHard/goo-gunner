@@ -81,6 +81,7 @@ func _physics_process(delta: float) -> void:
 	if dir != 0.0: sprite.flip_h = dir < 0.0
 
 	var bounced := _move_with_bounce()
+	_push_bodies(dir, delta)
 	if propelled and not bounced and is_on_floor() and absf(velocity.x) <= SPEED:
 		propelled = false
 	_animate(delta, dir)
@@ -99,6 +100,17 @@ func _animate(delta: float, dir: float) -> void:
 
 func _set_texture(tex: Texture2D) -> void:
 	if sprite.texture != tex: sprite.texture = tex
+
+## Walking into the side of a box / dead robot pushes it at walk speed.
+func _push_bodies(dir: float, delta: float) -> void:
+	if dir == 0.0: return
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i)
+		var n := col.get_normal()
+		if absf(n.x) < 0.7 or signf(n.x) == dir: continue   # not a side we're walking into
+		var hit := col.get_collider() as Node
+		var body := hit.get_parent() as GooBody if hit else null
+		if body: body.push(dir * SPEED * delta)
 
 ## move_and_slide, but propelled impacts reflect part of the velocity instead of
 ## killing it. Returns true if a bounce happened.

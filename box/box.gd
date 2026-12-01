@@ -1,7 +1,7 @@
 extends GooBody
 ## Box: falls under gravity, always solid for the player (like dead robots).
-## Shot by goo: glued in place (see GooBody) and from then on grabbable; when carried
-## and dropped it falls normally again.
+## Always grabbable and pushable (when not glued). Shot by goo: glued in place (see
+## GooBody); when carried and dropped it falls normally again.
 
 @export var normal_texture: Texture2D = preload("res://box/box.png")
 @export var gooed_texture: Texture2D = preload("res://box/box_gooed.png")
@@ -14,10 +14,6 @@ var gooed := false
 func _on_goo_hit() -> void:
 	gooed = true
 	sprite.texture = gooed_texture
-
-## Only boxes that have been shot can be picked up.
-func can_be_grabbed() -> bool:
-	return gooed
 
 func reset() -> void:
 	super()
