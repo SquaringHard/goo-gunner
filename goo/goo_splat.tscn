@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://goo/goo_splat.gd" id="1"]
+
+[sub_resource type="RectangleShape2D" id="Shape_sticky"]
+size = Vector2(10.667, 3)
+
+[node name="GooSplat" type="Area2D"]
+z_index = 5
+collision_layer = 32
+collision_mask = 0
+monitoring = false
+script = ExtResource("1")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(2, 2)
+
+[node name="StickyArea" type="CollisionShape2D" parent="."]
+position = Vector2(0, -15.5)
+shape = SubResource("Shape_sticky")
+debug_color = Color(1, 1, 1, 0.35)

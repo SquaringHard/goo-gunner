@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://dpnlxieb4mw1d"]
+
+[ext_resource type="Script" uid="uid://bcsyas1wb82q7" path="res://enemies/enemy.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://c47046a2gwy73" path="res://enemies/robot1_idle.png" id="2"]
+
+[sub_resource type="RectangleShape2D" id="Shape_collision"]
+size = Vector2(28, 40)
+
+[sub_resource type="RectangleShape2D" id="Shape_hitbox"]
+size = Vector2(20, 32.5)
+
+[node name="Enemy" type="CharacterBody2D" unique_id=662113786]
+collision_layer = 8
+script = ExtResource("1")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1934313159]
+texture_filter = 1
+scale = Vector2(2, 2)
+texture = ExtResource("2")
+
+[node name="CollisionBox" type="CollisionShape2D" parent="." unique_id=1917649718]
+shape = SubResource("Shape_collision")
+
+[node name="Hitbox" type="Area2D" parent="." unique_id=1982532257]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox" unique_id=197483545]
+shape = SubResource("Shape_hitbox")
+debug_color = Color(1, 0.2, 0.2, 0.35)
+
+[node name="Platform" type="StaticBody2D" parent="." unique_id=161965598]
+collision_layer = 64
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform" unique_id=519179874]
+shape = SubResource("Shape_collision")
+disabled = true
+one_way_collision = true
+debug_color = Color(0.2, 1, 0.4, 0.35)
+
+[connection signal="area_entered" from="Hitbox" to="." method="_on_hitbox_area_entered"]

@@ -1,0 +1,184 @@
+@tool
+class_name GooBody
+extends CharacterBody2D
+## Base for entities the goo gun can hit (robots, boxes).
+## A goo hit instantly moves the body along the shot (a shape cast of its own
+## collision shape) until it hits the level; then it is glued (pinned) in place:
+## no moving, no gravity. Entities never collide with each other.
+## Needs a child CollisionShape2D named "CollisionBox". Optional child "Platform"
+## (StaticBody2D on SOLID_LAYER with a one-way shape) lets the player stand on it.
+
+const ENTITY_LAYER := 8          # physics layer 4 "enemy" (goo-hittable entities)
+const SOLID_LAYER := 64          # physics layer 7 "solid_entity" (one-way platforms on entities)
+const PIN_MAX_DISTANCE := 4000.0   # px, how far a goo hit can push a body
+const PIN_STEP := 8.0              # px, sweep step (long sweeps can tunnel into merged tile collision)
+## When a pushed body only grazes an edge (contact shorter than half a block),
+## nudge it past the corner instead of gluing it there floating.
+const CORNER_TOLERANCE := 16.0     # px
+const RESET_GROUP := &"room_reset"
+
+var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
+## Glued in place by a goo shot.
+var pinned := false
+## Node carrying us (the player), or null.
+var carrier: CollisionObject2D = null
+var _start_position: Vector2
+var _start_rotation: float
+var _start_layer: int
+var _layer_before_grab: int
+## Whether the player can stand on top of us (when not carried).
+var standable := false
+
+@onready var _platform_shape: CollisionShape2D = get_node_or_null("Platform/CollisionShape2D")
+
+@onready var collision_box: CollisionShape2D = $CollisionBox
+
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
+	_start_position = global_position
+	_start_rotation = rotation
+	_start_layer = collision_layer
+	add_to_group(RESET_GROUP)
+
+func _physics_process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	if carrier:
+		_follow_carrier()
+		return
+	if pinned:
+		return
+	if GooSplat.find_touching(self, collision_box):
+		velocity = Vector2.ZERO
+		return
+	_move(delta)
+
+## Normal movement; override in subclasses.
+func _move(delta: float) -> void:
+	if not is_on_floor(): velocity.y += gravity * delta
+	move_and_slide()
+
+## Called by the goo gun for every body its shot passes through.
+func goo_hit(direction: Vector2) -> void:
+	if carrier:
+		carrier.call("drop_carried")
+	velocity = Vector2.ZERO
+	var dir := direction.normalized()
+	var limit := PIN_MAX_DISTANCE
+
+	# Sweep against the level in short steps (one long sweep can tunnel into
+	# merged tile collision).
+	var travelled := 0.0
+	var corrections := 0
+	while travelled < limit:
+		var step := minf(PIN_STEP, limit - travelled)
+		var col := move_and_collide(dir * step)
+		if col == null:
+			travelled += step
+			continue
+		travelled += col.get_travel().length()
+		if corrections < 8 and _corner_correct(dir, col.get_normal()):
+			corrections += 1
+			continue
+		break
+	pinned = true
+	_on_goo_hit()
+
+## Hook for subclasses (e.g. robots die).
+func _on_goo_hit() -> void:
+	pass
+
+## Try sliding sideways (along the hit surface) by up to CORNER_TOLERANCE px so
+## we can keep moving along `dir`. Smallest nudge wins. Returns true if nudged.
+func _corner_correct(dir: Vector2, normal: Vector2) -> bool:
+	var tangent := Vector2(-normal.y, normal.x)
+	for offset in range(1, int(CORNER_TOLERANCE) + 1):
+		for side in [1.0, -1.0]:
+			var nudge: Vector2 = tangent * side * offset
+			if test_move(global_transform, nudge):
+				continue  # nudge itself is blocked
+			if test_move(global_transform.translated(nudge), dir * PIN_STEP):
+				continue  # still blocked after nudging
+			global_position += nudge
+			return true
+	return false
+
+func world_rect() -> Rect2:
+	return _world_rect()
+
+func _world_rect() -> Rect2:
+	var size := (collision_box.shape as RectangleShape2D).size
+	if absf(sin(global_rotation)) > 0.7:  # on a wall: box is turned 90°
+		size = Vector2(size.y, size.x)
+	return Rect2(collision_box.global_position - size * 0.5, size)
+
+## Whether the player may pick this up right now (override in subclasses).
+func can_be_grabbed() -> bool:
+	return true
+
+## Picked up: unstuck, and no longer collides with anything while carried.
+func grab(by: CollisionObject2D) -> void:
+	carrier = by
+	pinned = false
+	velocity = Vector2.ZERO
+	_layer_before_grab = collision_layer
+	collision_layer = 0
+	_update_platform()
+
+## Whether our collision box would fit at `pos` (with rotation `rot`) without
+## overlapping anything we collide with.
+func fits_at(pos: Vector2, rot := NAN) -> bool:
+	if is_nan(rot):
+		rot = rotation
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = collision_box.shape
+	query.transform = Transform2D(rot, pos) * collision_box.transform
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+## Dropped: falls under gravity from where it is.
+func release() -> void:
+	carrier = null
+	collision_layer = _layer_before_grab
+	velocity = Vector2.ZERO
+	_update_platform()
+
+## Turn the one-way platform on top of us on/off.
+func set_standable(on: bool) -> void:
+	standable = on
+	_update_platform()
+
+func _update_platform() -> void:
+	if _platform_shape == null:
+		return
+	var on := standable and carrier == null
+	if on:
+		# Keep the platform upright (top is always "up") whatever our rotation,
+		# covering our box as it is on screen.
+		var platform := _platform_shape.get_parent() as Node2D
+		platform.global_rotation = 0.0
+		var shape := RectangleShape2D.new()
+		shape.size = _world_rect().size
+		_platform_shape.shape = shape
+	_platform_shape.set_deferred("disabled", not on)
+
+## Sit on top of the carrier's head; sweep up from its center so we never
+## end up inside a ceiling.
+func _follow_carrier() -> void:
+	var carrier_box: CollisionShape2D = carrier.get_node("CollisionBox")
+	var carrier_half := (carrier_box.shape as RectangleShape2D).size.y * 0.5
+	var my_half := _world_rect().size.y * 0.5
+	global_position = carrier_box.global_position - collision_box.position
+	move_and_collide(Vector2.UP * (carrier_half + my_half + 1.0))
+
+## Restore the state from level start (called on player respawn).
+func reset() -> void:
+	carrier = null
+	set_standable(false)
+	collision_layer = _start_layer
+	global_position = _start_position
+	rotation = _start_rotation
+	velocity = Vector2.ZERO
+	pinned = false

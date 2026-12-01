@@ -1,0 +1,181 @@
+extends CharacterBody2D
+
+const BLOCK := 32.0                     # px per block (16px tile scaled x2)
+const SPEED := 150.0
+const JUMP_VELOCITY := -390.0
+
+# Goo gun propulsion (GDD values, in blocks)
+const PROPEL_SPEED := 30.0 * BLOCK      # added opposite to aim on each shot
+const PROPEL_DECEL := 20.0 * BLOCK      # px/s^2, bleeds horizontal speed above walk speed
+const BOUNCE_FACTOR := 1.6              # v_new = v_old - 1.6 * v_ortho
+const BOUNCE_MIN_SPEED := 100.0         # px/s, slower impacts just stop (no endless micro-bounces)
+const GOO_GRACE := 0.2                  # sec after jumping/shooting off goo before it can grab you again
+const GRAB_RANGE := 12.0                # px gap between us and an entity we can pick up
+
+var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
+var dead := false
+var spawn_point: Vector2
+## True after a goo shot until the player settles on the floor at normal speed.
+## Only propelled impacts bounce, so normal jumping/landing feels the same as before.
+var propelled := false
+var _goo_grace := 0.0
+## Entity we're carrying, or null.
+var carried: GooBody = null
+
+@onready var sprite: Sprite2D = $Sprite2D
+@onready var goo_gun: GooGun = $GooGun
+@onready var collision_box: CollisionShape2D = $CollisionBox
+
+func _ready() -> void:
+	spawn_point = global_position
+	add_to_group(&"player")
+	goo_gun.fired.connect(_on_goo_fired)
+
+func _physics_process(delta: float) -> void:
+	if Input.is_action_pressed("restart"):
+		respawn()
+		return
+
+	_goo_grace = maxf(_goo_grace - delta, 0.0)
+
+	if not is_on_floor(): velocity.y += gravity * delta
+	if dead:
+		velocity.x = 0.0
+		move_and_slide()
+		return
+
+	if Input.is_action_just_pressed("grab"):
+		if carried: drop_carried()
+		else: _try_grab()
+
+	var goo := _touching_goo()
+	if goo:
+		_stuck_process(goo)
+		return
+
+	var dir := 0.0
+	if Input.is_action_pressed("move_left"): dir -= 1.0
+	if Input.is_action_pressed("move_right"): dir += 1.0
+
+	if is_on_floor() and Input.is_action_pressed("jump"): velocity.y = JUMP_VELOCITY
+
+	if absf(velocity.x) > SPEED:
+		# Carrying propulsion momentum: decelerate toward walk speed instead of snapping.
+		velocity.x = move_toward(velocity.x, signf(velocity.x) * SPEED, PROPEL_DECEL * delta)
+	else:
+		velocity.x = dir * SPEED
+	if dir != 0.0: sprite.flip_h = dir < 0.0
+
+	var bounced := _move_with_bounce()
+	if propelled and not bounced and is_on_floor() and absf(velocity.x) <= SPEED:
+		propelled = false
+
+## move_and_slide, but propelled impacts reflect part of the velocity instead of
+## killing it. Returns true if a bounce happened.
+func _move_with_bounce() -> bool:
+	var v_before := velocity
+	move_and_slide()
+	if _touching_goo():
+		# Goo catches you instead of bouncing (momentum is killed next frame).
+		velocity = Vector2.ZERO
+		propelled = false
+		return false
+	if not propelled:
+		return false
+
+	var v_new := v_before
+	var bounced := false
+	for i in get_slide_collision_count():
+		var n := get_slide_collision(i).get_normal()
+		var into := v_new.dot(n)          # negative = moving into the surface
+		if into < -BOUNCE_MIN_SPEED:
+			v_new -= BOUNCE_FACTOR * into * n
+			bounced = true
+	if bounced:
+		velocity = v_new
+		propelled = false   # one bounce per shot; next impact stops normally
+	return bounced
+
+## On goo: stuck in place, can't move or fall. Jump (or shoot) to get off.
+func _stuck_process(goo: GooSplat) -> void:
+	velocity = Vector2.ZERO
+	propelled = false
+	if Input.is_action_just_pressed("jump"):
+		var n := goo.normal
+		# Floor: jump up. Wall: jump up and away. Ceiling: drop down.
+		var jump_dir := n if absf(n.x) < 0.5 else (n + Vector2.UP).normalized()
+		velocity = jump_dir * -JUMP_VELOCITY
+		_goo_grace = GOO_GRACE
+		move_and_slide()
+
+func _touching_goo() -> GooSplat:
+	if _goo_grace > 0.0: return null
+	return GooSplat.find_touching(self, collision_box)
+
+func _on_goo_fired(direction: Vector2, _hit_pos: Vector2, _hit_normal: Vector2, _collider: Object) -> void:
+	velocity -= direction * PROPEL_SPEED
+	propelled = true
+	_goo_grace = GOO_GRACE
+
+## Pick up the closest grabbable entity within GRAB_RANGE.
+func _try_grab() -> void:
+	var half := (collision_box.shape as RectangleShape2D).size * 0.5
+	var reach := Rect2(collision_box.global_position - half, half * 2.0).grow(GRAB_RANGE)
+	var best: GooBody = null
+	var best_dist := INF
+	for node in get_tree().get_nodes_in_group(GooBody.RESET_GROUP):
+		var body := node as GooBody
+		if body == null or not body.can_be_grabbed() or not reach.intersects(body.world_rect()):
+			continue
+		var d := body.global_position.distance_squared_to(global_position)
+		if d < best_dist:
+			best = body
+			best_dist = d
+	if best:
+		carried = best
+		best.grab(self)
+
+## Put the carried entity down in front of us (facing side) if there's room,
+## otherwise let it fall from above our head.
+func drop_carried() -> void:
+	if carried == null: return
+	var body := carried
+	carried = null
+	var my_half := (collision_box.shape as RectangleShape2D).size * 0.5
+	var its_half := body.world_rect().size * 0.5
+	var facing := -1.0 if sprite.flip_h else 1.0
+	var box_center := Vector2(
+		collision_box.global_position.x + facing * (my_half.x + its_half.x + 1.0),
+		collision_box.global_position.y + my_half.y - its_half.y - 0.5)  # bottoms aligned
+	var target := box_center - body.collision_box.position
+	var fits := body.fits_at(target)
+	body.release()
+	if fits:
+		body.global_position = target
+
+func die() -> void:
+	if dead: return
+	drop_carried()
+	dead = true
+	rotation_degrees = 90.0
+
+func respawn() -> void:
+	dead = false
+	propelled = false
+	_goo_grace = 0.0
+	if carried:
+		carried.reset()   # carried from another level: back to its own start
+	carried = null
+	var world := get_tree().get_first_node_in_group(&"world")
+	if world:
+		world.reset_checkpoint_level()
+	else:
+		GooSplat.clear_all(get_tree())
+		get_tree().call_group(GooBody.RESET_GROUP, "reset")
+	rotation_degrees = 0.0
+	velocity = Vector2.ZERO
+	global_position = spawn_point
+
+## Call from a checkpoint to change where the player respawns.
+func set_checkpoint(point: Vector2) -> void:
+	spawn_point = point
