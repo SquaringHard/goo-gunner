@@ -30,7 +30,7 @@ var _layer_before_grab: int
 @export var standable := false
 var _start_standable := false
 var _snapping := false
-var _player: PhysicsBody2D
+var _player_body: PhysicsBody2D
 ## The player is (partly) inside us, e.g. we were dropped/pushed/fell onto them: we're
 ## not solid for them until they're out, so they don't get shoved or trapped.
 var _passing_player := false
@@ -173,19 +173,19 @@ func _update_platform() -> void:
 ## Let the player pass through us while they're inside us (see _passing_player).
 func _update_player_pass() -> void:
 	if _platform_shape == null: return
-	if _player == null:
-		_player = get_tree().get_first_node_in_group(&"player") as PhysicsBody2D
-		if _player == null: return
+	if _player_body == null:
+		_player_body = get_tree().get_first_node_in_group(&"player") as PhysicsBody2D
+		if _player_body == null: return
 	var solid := standable and carrier == null
 	var inside := solid and world_rect().grow(-1.0).intersects(_player_rect())
 	if inside == _passing_player: return
 	_passing_player = inside
 	var platform := _platform_shape.get_parent() as PhysicsBody2D
-	if inside: _player.add_collision_exception_with(platform)
-	else: _player.remove_collision_exception_with(platform)
+	if inside: _player_body.add_collision_exception_with(platform)
+	else: _player_body.remove_collision_exception_with(platform)
 
 func _player_rect() -> Rect2:
-	var box := _player.get_node("CollisionBox") as CollisionShape2D
+	var box := _player_body.get_node("CollisionBox") as CollisionShape2D
 	var size := (box.shape as RectangleShape2D).size
 	return Rect2(box.global_position - size * 0.5, size)
 
