@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://levels/exit_glow.gd" id="1"]
+[ext_resource type="Texture2D" path="res://levels/exit_glow.png" id="2"]
+
+[node name="ExitGlow" type="Sprite2D"]
+scale = Vector2(2, 2)
+texture = ExtResource("2")
+script = ExtResource("1")

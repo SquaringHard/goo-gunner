@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://enemies/rocket_robot.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://door/door.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://door/door_button.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://levels/exit_glow.tscn" id="12"]
 
 [node name="Main" type="Node2D" unique_id=343124]
 script = ExtResource("6")
@@ -45,6 +46,9 @@ position = Vector2(314, 267.9)
 
 [node name="Box" parent="Levels/Level1" unique_id=1093847567 instance=ExtResource("8")]
 position = Vector2(732, 487.9)
+
+[node name="ExitGlow" parent="Levels/Level1" unique_id=1093847571 instance=ExtResource("12")]
+position = Vector2(1008, 464)
 
 [node name="Level2" type="Node2D" parent="Levels" unique_id=1093847564]
 position = Vector2(992, -32)
