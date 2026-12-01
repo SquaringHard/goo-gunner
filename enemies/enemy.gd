@@ -8,7 +8,7 @@ extends Robot
 ##         shorter way round. Speeds up / slows down smoothly (`accel`). Never jumps or falls.
 ##         Stuck on goo -> DEAD (glued where it is). Stuck because its box doesn't fit
 ##         somewhere (e.g. a narrow gap) -> back to WAIT where it stopped.
-## DEAD:   shot by goo: glued, harmless, standable, grabbable; falls normally when dropped.
+## DEAD:   shot by goo: glued, harmless, solid, grabbable; falls normally when dropped.
 ##
 ## Placement: drag the robot near a surface; in the editor it snaps live onto the
 ## surface under its feet. Rotate it to put it on a wall (±90°) or ceiling (180°).
@@ -178,7 +178,7 @@ func _on_touch_goo() -> void:
 		return
 	_die()
 	pinned = true
-	set_standable(true)
+	set_solid(true)
 	_settle(-surface_n)
 
 func reset() -> void:

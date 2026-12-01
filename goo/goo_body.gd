@@ -7,7 +7,7 @@ extends CharacterBody2D
 ## no moving, no gravity. Entities never collide with each other.
 ## Needs a child CollisionShape2D named "CollisionBox". Optional child "Platform"
 ## (StaticBody2D on physics layer 7 "solid_entity") makes us solid for the player
-## (stand on it, bump into its sides/bottom) while `standable`.
+## (stand on it, bump into its sides/bottom) while `solid`.
 
 const ENTITY_LAYER := 8          # physics layer 4 "enemy" (goo-hittable entities)
 const PIN_MAX_DISTANCE := 4000.0   # px, how far a goo hit can push a body
@@ -25,10 +25,9 @@ var carrier: CollisionObject2D = null
 var _start_position: Vector2
 var _start_rotation: float
 var _start_layer: int
-var _layer_before_grab: int
 ## Whether we're solid for the player (when not carried).
-@export var standable := false
-var _start_standable := false
+@export var solid := false
+var _start_solid := false
 var _snapping := false
 var _player_body: PhysicsBody2D
 ## The player is (partly) inside us, e.g. we were dropped/pushed/fell onto them: we're
@@ -46,7 +45,7 @@ func _ready() -> void:
 	_start_position = global_position
 	_start_rotation = rotation
 	_start_layer = collision_layer
-	_start_standable = standable
+	_start_solid = solid
 	_update_platform()
 	add_to_group(RESET_GROUP)
 
@@ -77,14 +76,13 @@ func goo_hit(direction: Vector2) -> void:
 	if carrier: carrier.call("drop_carried")
 	velocity = Vector2.ZERO
 	var dir := direction.normalized()
-	var limit := PIN_MAX_DISTANCE
 
 	# Sweep against the level in short steps (one long sweep can tunnel into
 	# merged tile collision).
 	var travelled := 0.0
 	var corrections := 0
-	while travelled < limit:
-		var step := minf(PIN_STEP, limit - travelled)
+	while travelled < PIN_MAX_DISTANCE:
+		var step := minf(PIN_STEP, PIN_MAX_DISTANCE - travelled)
 		var col := move_and_collide(dir * step)
 		if col == null:
 			travelled += step
@@ -117,10 +115,13 @@ func _corner_correct(dir: Vector2, normal: Vector2) -> bool:
 
 ## Our collision box on screen (axis-aligned, accounts for wall rotation).
 func world_rect() -> Rect2:
-	var size := (collision_box.shape as RectangleShape2D).size
-	if absf(sin(global_rotation)) > 0.7:  # on a wall: box is turned 90°
-		size = Vector2(size.y, size.x)
-	return Rect2(collision_box.global_position - size * 0.5, size)
+	return box_rect(collision_box)
+
+## Screen rect of a rectangle CollisionShape2D (rotations of 90° swap width/height).
+static func box_rect(box: CollisionShape2D) -> Rect2:
+	var size := (box.shape as RectangleShape2D).size
+	if absf(sin(box.global_rotation)) > 0.7: size = Vector2(size.y, size.x)
+	return Rect2(box.global_position - size * 0.5, size)
 
 ## Whether the player may pick this up right now (override in subclasses).
 func can_be_grabbed() -> bool:
@@ -131,7 +132,6 @@ func grab(by: CollisionObject2D) -> void:
 	carrier = by
 	pinned = false
 	velocity = Vector2.ZERO
-	_layer_before_grab = collision_layer
 	collision_layer = 0
 	_update_platform()
 
@@ -149,7 +149,7 @@ func fits_at(pos: Vector2, rot := NAN) -> bool:
 ## Dropped: falls under gravity from where it is.
 func release() -> void:
 	carrier = null
-	collision_layer = _layer_before_grab
+	collision_layer = _start_layer
 	velocity = Vector2.ZERO
 	_update_platform()
 
@@ -160,13 +160,17 @@ func push(dx: float) -> void:
 	move_and_collide(Vector2(dx, 0.0))
 
 ## Make us solid for the player or not.
-func set_standable(on: bool) -> void:
-	standable = on
+func set_solid(on: bool) -> void:
+	solid = on
 	_update_platform()
+
+## Solid for the player right now (carried bodies never are).
+func _blocks_player() -> bool:
+	return solid and carrier == null
 
 func _update_platform() -> void:
 	if _platform_shape == null: return
-	var on := standable and carrier == null
+	var on := _blocks_player()
 	if on:
 		# Keep the solid box upright whatever our rotation, covering our box as it is on screen.
 		var platform := _platform_shape.get_parent() as Node2D
@@ -182,18 +186,12 @@ func _update_player_pass() -> void:
 	if _player_body == null:
 		_player_body = get_tree().get_first_node_in_group(&"player") as PhysicsBody2D
 		if _player_body == null: return
-	var solid := standable and carrier == null
-	var inside := solid and world_rect().grow(-1.0).intersects(_player_rect())
+	var inside := _blocks_player() and world_rect().grow(-1.0).intersects(box_rect(_player_body.get_node("CollisionBox")))
 	if inside == _passing_player: return
 	_passing_player = inside
 	var platform := _platform_shape.get_parent() as PhysicsBody2D
 	if inside: _player_body.add_collision_exception_with(platform)
 	else: _player_body.remove_collision_exception_with(platform)
-
-func _player_rect() -> Rect2:
-	var box := _player_body.get_node("CollisionBox") as CollisionShape2D
-	var size := (box.shape as RectangleShape2D).size
-	return Rect2(box.global_position - size * 0.5, size)
 
 ## Sit on top of the carrier's head; sweep up from its center so we never
 ## end up inside a ceiling.
@@ -262,7 +260,7 @@ static func snap_axis(v: Vector2) -> Vector2:
 ## Restore the state from level start (called on player respawn).
 func reset() -> void:
 	carrier = null
-	set_standable(_start_standable)
+	set_solid(_start_solid)
 	collision_layer = _start_layer
 	global_position = _start_position
 	rotation = _start_rotation

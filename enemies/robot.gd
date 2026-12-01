@@ -28,7 +28,7 @@ func _on_die() -> void:
 	pass
 
 func _on_goo_hit() -> void:
-	set_standable(true)   # dead robots are solid for the player
+	set_solid(true)   # dead robots are solid for the player
 
 func _on_hitbox_area_entered(area: Area2D) -> void:
 	if dead: return

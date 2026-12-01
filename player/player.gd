@@ -161,8 +161,7 @@ func _on_goo_fired(direction: Vector2, _hit_pos: Vector2, _hit_normal: Vector2, 
 
 ## Pick up the closest grabbable entity within GRAB_RANGE.
 func _try_grab() -> void:
-	var half := (collision_box.shape as RectangleShape2D).size * 0.5
-	var reach := Rect2(collision_box.global_position - half, half * 2.0).grow(GRAB_RANGE)
+	var reach := GooBody.box_rect(collision_box).grow(GRAB_RANGE)
 	var best: GooBody = null
 	var best_dist := INF
 	for node in get_tree().get_nodes_in_group(GooBody.RESET_GROUP):

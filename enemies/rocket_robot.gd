@@ -6,7 +6,7 @@ extends Robot
 ## IDLE:   player not in sight (out of `detect_range` or line of sight blocked).
 ## AIMING: player in sight; after `rest_time` it fires a rocket straight at the player,
 ##         then rests `rest_time` again before the next one, as long as it sees him.
-## DEAD:   shot by goo: glued, harmless, standable, grabbable; falls when dropped.
+## DEAD:   shot by goo: glued, harmless, solid, grabbable; falls when dropped.
 ## Touching it while alive kills the player.
 
 enum Mode { IDLE, AIMING }
