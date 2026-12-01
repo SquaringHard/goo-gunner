@@ -12,10 +12,16 @@ const BOUNCE_MIN_SPEED := 100.0         # px/s, slower impacts just stop (no end
 const GOO_GRACE := 0.2                  # sec after jumping/shooting off goo before it can grab you again
 const GRAB_RANGE := 12.0                # px gap between us and an entity we can pick up
 const RESPAWN_DELAY := 0.4              # sec lying dead before respawning
+const WALK_FRAME_TIME := 0.15           # sec per walk frame
+
+const TEX_IDLE := preload("res://player/guy0.png")
+const TEX_WALK: Array[Texture2D] = [preload("res://player/guy0.png"), preload("res://player/guy1.png")]
+const TEX_JUMP := preload("res://player/guy_jump.png")
 
 var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var dead := false
 var _respawn_timer := 0.0
+var _walk_time := 0.0
 var spawn_point: Vector2
 ## True after a goo shot until the player settles on the floor at normal speed.
 ## Only propelled impacts bounce, so normal jumping/landing feels the same as before.
@@ -57,6 +63,7 @@ func _physics_process(delta: float) -> void:
 	var goo := _touching_goo()
 	if goo:
 		_stuck_process(goo)
+		_set_texture(TEX_IDLE)
 		return
 
 	var dir := 0.0
@@ -75,6 +82,23 @@ func _physics_process(delta: float) -> void:
 	var bounced := _move_with_bounce()
 	if propelled and not bounced and is_on_floor() and absf(velocity.x) <= SPEED:
 		propelled = false
+	_animate(delta, dir)
+
+## Airborne: jump frame. On the floor: walk cycle while walking, else idle.
+func _animate(delta: float, dir: float) -> void:
+	if not is_on_floor():
+		_walk_time = 0.0
+		_set_texture(TEX_JUMP)
+	elif dir != 0.0:
+		_walk_time += delta
+		_set_texture(TEX_WALK[int(_walk_time / WALK_FRAME_TIME) % TEX_WALK.size()])
+	else:
+		_walk_time = 0.0
+		_set_texture(TEX_IDLE)
+
+func _set_texture(tex: Texture2D) -> void:
+	if sprite.texture != tex:
+		sprite.texture = tex
 
 ## move_and_slide, but propelled impacts reflect part of the velocity instead of
 ## killing it. Returns true if a bounce happened.

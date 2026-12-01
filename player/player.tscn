@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://vtdar02so16w"]
 
 [ext_resource type="Script" uid="uid://pwlvn2yne7la" path="res://player/player.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://dqv6k305ys8v6" path="res://player/guy.png" id="2"]
+[ext_resource type="Texture2D" path="res://player/guy0.png" id="2"]
 [ext_resource type="Script" uid="uid://bf10kyrtu446l" path="res://goo/goo_gun.gd" id="3"]
 
 [sub_resource type="RectangleShape2D" id="Shape_collision"]
