@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://door/door.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://door/door_button.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://levels/exit_glow.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="13"]
 
 [node name="Main" type="Node2D" unique_id=343124]
 script = ExtResource("6")
@@ -80,3 +81,5 @@ position = Vector2(480, 272)
 zoom = Vector2(1.3, 1.3)
 
 [node name="Crosshair" parent="." unique_id=1827364510 instance=ExtResource("5")]
+
+[node name="HUD" parent="." unique_id=1093847572 instance=ExtResource("13")]

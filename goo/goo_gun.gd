@@ -29,7 +29,7 @@ func _physics_process(delta: float) -> void:
 	var shooter := get_parent()
 	if shooter and shooter.get("dead"):
 		return
-	if Input.is_action_just_pressed("shoot") and _cooldown_left <= 0.0:
+	if Input.is_action_just_pressed("shoot") and _cooldown_left <= 0.0 and not _mouse_on_ui():
 		var dir := (get_global_mouse_position() - global_position).normalized()
 		if dir != Vector2.ZERO:
 			_fire(dir)
@@ -116,3 +116,8 @@ func _spawn_trail(from: Vector2, to: Vector2, did_hit: bool) -> void:
 	trail.to = to
 	trail.show_splat = did_hit
 	get_tree().current_scene.add_child(trail)
+
+## True while the mouse is over a HUD button (clicking it shouldn't also shoot).
+func _mouse_on_ui() -> bool:
+	var hud := get_tree().get_first_node_in_group(&"hud")
+	return hud != null and hud.is_mouse_on_ui()
