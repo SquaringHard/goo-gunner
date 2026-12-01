@@ -200,7 +200,7 @@ func respawn() -> void:
 	_goo_grace = 0.0
 	if carried: carried.reset()   # carried from another level: back to its own start
 	carried = null
-	get_tree().call_group(&"rocket", "queue_free")
+	get_tree().call_group(&"rocket", "queue_free")   # rockets in flight
 	get_tree().get_first_node_in_group(&"world").reset_checkpoint_level()
 	sprite.visible = true
 	velocity = Vector2.ZERO

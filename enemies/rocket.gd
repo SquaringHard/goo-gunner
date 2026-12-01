@@ -43,7 +43,3 @@ func _explode() -> void:
 	var tween := create_tween()
 	tween.tween_property(boom, "modulate:a", 0.0, EXPLOSION_TIME)
 	tween.tween_callback(queue_free)
-
-## Remove every rocket in flight (on respawn).
-static func clear_all(tree: SceneTree) -> void:
-	tree.call_group(GROUP, "queue_free")
