@@ -170,7 +170,7 @@ func _settle(dir: Vector2) -> void:
 			best = d.dot(dir)
 	if side == Vector2.ZERO: return
 	# Sample the line just beyond that side, 1px apart.
-	var rect := _world_rect()
+	var rect := world_rect()
 	var along := Vector2(absf(side.y), absf(side.x))     # direction along the side
 	var length := rect.size.dot(along)
 	var start := rect.get_center() + side * (rect.size.dot(side.abs()) * 0.5 + 1.0) - along * length * 0.5

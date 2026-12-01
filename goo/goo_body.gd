@@ -101,10 +101,8 @@ func _corner_correct(dir: Vector2, normal: Vector2) -> bool:
 			return true
 	return false
 
+## Our collision box on screen (axis-aligned, accounts for wall rotation).
 func world_rect() -> Rect2:
-	return _world_rect()
-
-func _world_rect() -> Rect2:
 	var size := (collision_box.shape as RectangleShape2D).size
 	if absf(sin(global_rotation)) > 0.7:  # on a wall: box is turned 90°
 		size = Vector2(size.y, size.x)
@@ -155,7 +153,7 @@ func _update_platform() -> void:
 		var platform := _platform_shape.get_parent() as Node2D
 		platform.global_rotation = 0.0
 		var shape := RectangleShape2D.new()
-		shape.size = _world_rect().size
+		shape.size = world_rect().size
 		_platform_shape.shape = shape
 	_platform_shape.set_deferred("disabled", not on)
 
@@ -164,7 +162,7 @@ func _update_platform() -> void:
 func _follow_carrier() -> void:
 	var carrier_box: CollisionShape2D = carrier.get_node("CollisionBox")
 	var carrier_half := (carrier_box.shape as RectangleShape2D).size.y * 0.5
-	var my_half := _world_rect().size.y * 0.5
+	var my_half := world_rect().size.y * 0.5
 	global_position = carrier_box.global_position - collision_box.position
 	move_and_collide(Vector2.UP * (carrier_half + my_half + 1.0))
 
