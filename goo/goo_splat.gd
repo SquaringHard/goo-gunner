@@ -103,9 +103,6 @@ static func find_touching(body: CollisionObject2D, shape_node: CollisionShape2D,
 			best_dist = d
 	return best
 
-static func clear_all(tree: SceneTree) -> void:
-	tree.call_group(GROUP, "queue_free")
-
 static func _exposed_face(tm: TileMapLayer, cell: Vector2i, point: Vector2, shot_dir: Vector2, fallback: Vector2) -> Vector2:
 	var center := tm.to_global(tm.map_to_local(cell))
 	var best := fallback

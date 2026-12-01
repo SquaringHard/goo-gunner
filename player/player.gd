@@ -201,11 +201,7 @@ func respawn() -> void:
 	if carried: carried.reset()   # carried from another level: back to its own start
 	carried = null
 	get_tree().call_group(&"rocket", "queue_free")
-	var world := get_tree().get_first_node_in_group(&"world")
-	if world: world.reset_checkpoint_level()
-	else:
-		GooSplat.clear_all(get_tree())
-		get_tree().call_group(GooBody.RESET_GROUP, "reset")
+	get_tree().get_first_node_in_group(&"world").reset_checkpoint_level()
 	sprite.visible = true
 	velocity = Vector2.ZERO
 	global_position = spawn_point
