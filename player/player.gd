@@ -17,6 +17,7 @@ const WALK_FRAME_TIME := 0.15           # sec per walk frame
 const TEX_IDLE := preload("res://player/guy0.png")
 const TEX_WALK: Array[Texture2D] = [preload("res://player/guy0.png"), preload("res://player/guy1.png")]
 const TEX_JUMP := preload("res://player/guy_jump.png")
+const DEATH_EFFECT := preload("res://player/death_effect.tscn")
 
 var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var dead := false
@@ -187,7 +188,10 @@ func die() -> void:
 	if dead: return
 	drop_carried()
 	dead = true
-	rotation_degrees = 90.0
+	sprite.visible = false
+	var effect := DEATH_EFFECT.instantiate()
+	effect.global_position = global_position
+	get_tree().current_scene.add_child(effect)
 	_respawn_timer = RESPAWN_DELAY
 	_flash()
 
@@ -210,7 +214,7 @@ func respawn() -> void:
 	else:
 		GooSplat.clear_all(get_tree())
 		get_tree().call_group(GooBody.RESET_GROUP, "reset")
-	rotation_degrees = 0.0
+	sprite.visible = true
 	velocity = Vector2.ZERO
 	global_position = spawn_point
 

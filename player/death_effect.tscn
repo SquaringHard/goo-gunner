@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://player/death_effect.gd" id="1"]
+[ext_resource type="Texture2D" path="res://player/guy_dies.png" id="2"]
+
+[node name="DeathEffect" type="Sprite2D"]
+z_index = 10
+texture = ExtResource("2")
+hframes = 17
+script = ExtResource("1")
