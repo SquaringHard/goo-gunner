@@ -28,6 +28,7 @@ var _start_layer: int
 var _layer_before_grab: int
 ## Whether the player can stand on top of us (when not carried).
 var standable := false
+var _snapping := false
 
 @onready var _platform_shape: CollisionShape2D = get_node_or_null("Platform/CollisionShape2D")
 
@@ -35,6 +36,8 @@ var standable := false
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
+		if _snaps_in_editor():
+			set_notify_transform(true)
 		return
 	_start_position = global_position
 	_start_rotation = rotation
@@ -172,6 +175,60 @@ func _follow_carrier() -> void:
 	var my_half := _world_rect().size.y * 0.5
 	global_position = carrier_box.global_position - collision_box.position
 	move_and_collide(Vector2.UP * (carrier_half + my_half + 1.0))
+
+# ---------------------------------------------------------------- editor snap
+
+## Override to return true for bodies that sit on a surface (robots): in the editor they
+## snap live onto the surface under their feet while dragged/rotated.
+func _snaps_in_editor() -> bool:
+	return false
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED and Engine.is_editor_hint() and not _snapping:
+		_snapping = true
+		_editor_snap()
+		_snapping = false
+
+## Editor live snap: put our feet on the nearest tile surface below us (along -up),
+## read straight from the tilemap cells (no physics in the editor).
+func _editor_snap() -> void:
+	var root := get_tree().edited_scene_root if get_tree() else null
+	if root == null or not root.is_ancestor_of(self):
+		return
+	var nodes := root.find_children("*", "TileMapLayer", true, false)
+	if nodes.is_empty():
+		return
+	var tm := nodes[0] as TileMapLayer
+	var up := Vector2.UP.rotated(rotation)
+	var n := Vector2(signf(up.x), 0.0) if absf(up.x) > absf(up.y) else Vector2(0.0, signf(up.y))
+	var step := Vector2i(n)
+	var cell := tm.local_to_map(tm.to_local(global_position))
+	var found := false
+	if tm.get_cell_source_id(cell) != -1:
+		# Inside a block: walk out along up to the first free cell.
+		for i in 200:
+			if tm.get_cell_source_id(cell + step) == -1:
+				found = true
+				break
+			cell += step
+	else:
+		# In the air: walk down (against up) to the first block.
+		for i in 200:
+			cell -= step
+			if tm.get_cell_source_id(cell) != -1:
+				found = true
+				break
+	if not found:
+		return
+	var face := tm.to_global(tm.map_to_local(cell) + Vector2(n) * Vector2(tm.tile_set.tile_size) * 0.5)
+	var half := (($CollisionBox as CollisionShape2D).shape as RectangleShape2D).size.y * 0.5
+	var pos := global_position
+	if n.x != 0.0:
+		pos.x = face.x + n.x * (half + 0.1)
+	else:
+		pos.y = face.y + n.y * (half + 0.1)
+	rotation = n.angle() + PI / 2.0
+	global_position = pos
 
 ## Restore the state from level start (called on player respawn).
 func reset() -> void:

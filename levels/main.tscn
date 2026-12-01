@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://dfv0imace2bxf" path="res://levels/world.gd" id="6"]
 [ext_resource type="Script" uid="uid://begaf62e8mb8w" path="res://levels/level.gd" id="7"]
 [ext_resource type="PackedScene" path="res://box/box.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://enemies/rocket_robot.tscn" id="9"]
 
 [node name="Main" type="Node2D" unique_id=343124]
 script = ExtResource("6")
@@ -52,6 +53,10 @@ position = Vector2(112, 484)
 
 [node name="Enemy" parent="Levels/Level2" unique_id=1093847566 instance=ExtResource("3")]
 position = Vector2(710, 267.9)
+
+[node name="RocketRobot" parent="Levels/Level2" unique_id=1093847568 instance=ExtResource("9")]
+position = Vector2(308, 110.1)
+rotation = 3.1415927
 
 [node name="Player" parent="." unique_id=256111096 instance=ExtResource("1")]
 position = Vector2(165, 452)

@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/rocket.gd" id="1"]
+[ext_resource type="Texture2D" path="res://enemies/rocket.png" id="2"]
+[ext_resource type="Texture2D" path="res://enemies/explosion.png" id="3"]
+
+[sub_resource type="RectangleShape2D" id="Shape_rocket"]
+size = Vector2(14, 6)
+
+[node name="Rocket" type="Area2D"]
+z_index = 4
+collision_layer = 0
+collision_mask = 3
+monitorable = false
+script = ExtResource("1")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(2, 2)
+texture = ExtResource("2")
+
+[node name="Explosion" type="Sprite2D" parent="."]
+visible = false
+scale = Vector2(2, 2)
+texture = ExtResource("3")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Shape_rocket")
+debug_color = Color(1, 0.4, 0.1, 0.35)

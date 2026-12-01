@@ -179,6 +179,7 @@ func respawn() -> void:
 	if carried:
 		carried.reset()   # carried from another level: back to its own start
 	carried = null
+	get_tree().call_group(&"rocket", "queue_free")
 	var world := get_tree().get_first_node_in_group(&"world")
 	if world:
 		world.reset_checkpoint_level()

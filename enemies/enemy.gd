@@ -35,7 +35,6 @@ var _graph: SurfaceGraph
 var _loop := -1      # which surface loop we're crawling on
 var _s := 0.0        # arc length along that loop
 var _v := 0.0        # signed speed along the loop (px/s)
-var _snapping := false
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var hitbox: Area2D = $Hitbox
@@ -43,15 +42,8 @@ var _snapping := false
 func _ready() -> void:
 	super()
 	if Engine.is_editor_hint():
-		set_notify_transform(true)
 		return
 	_enter_wait()
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSFORM_CHANGED and Engine.is_editor_hint() and not _snapping:
-		_snapping = true
-		_editor_snap()
-		_snapping = false
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
@@ -162,46 +154,6 @@ func _attach_to_surface(up: Vector2) -> bool:
 	global_position = (hit.position as Vector2) + surface_n * (_half().y + 0.1)
 	return true
 
-## Editor live snap: put our feet on the nearest tile surface below us (along -up),
-## read straight from the tilemap cells (no physics in the editor).
-func _editor_snap() -> void:
-	var root := get_tree().edited_scene_root if get_tree() else null
-	if root == null or not root.is_ancestor_of(self):
-		return
-	var nodes := root.find_children("*", "TileMapLayer", true, false)
-	if nodes.is_empty():
-		return
-	var tm := nodes[0] as TileMapLayer
-	var n := _snap_axis(Vector2.UP.rotated(rotation))
-	var step := Vector2i(n)
-	var cell := tm.local_to_map(tm.to_local(global_position))
-	var found := false
-	if tm.get_cell_source_id(cell) != -1:
-		# Inside a block: walk out along up to the first free cell.
-		for i in 200:
-			if tm.get_cell_source_id(cell + step) == -1:
-				found = true
-				break
-			cell += step
-	else:
-		# In the air: walk down (against up) to the first block.
-		for i in 200:
-			cell -= step
-			if tm.get_cell_source_id(cell) != -1:
-				found = true
-				break
-	if not found:
-		return
-	var face := tm.to_global(tm.map_to_local(cell) + Vector2(n) * Vector2(tm.tile_set.tile_size) * 0.5)
-	var half := (($CollisionBox as CollisionShape2D).shape as RectangleShape2D).size.y * 0.5
-	var pos := global_position
-	if n.x != 0.0:
-		pos.x = face.x + n.x * (half + 0.1)
-	else:
-		pos.y = face.y + n.y * (half + 0.1)
-	rotation = n.angle() + PI / 2.0
-	global_position = pos
-
 # ---------------------------------------------------------------- death
 
 func goo_hit(direction: Vector2) -> void:
@@ -222,6 +174,9 @@ func _on_hitbox_area_entered(area: Area2D) -> void:
 	if mode != Mode.CHASE: return
 	var target := area.get_parent()
 	if target.has_method("die"): target.die()
+
+func _snaps_in_editor() -> bool:
+	return true
 
 ## Only dead robots can be picked up.
 func can_be_grabbed() -> bool:
