@@ -90,7 +90,9 @@ func _chase_process(delta: float) -> void:
 	if player == null: return
 	if _loop < 0 and not _locate_on_graph(): return
 	var length := _graph.loop_length(_loop)
-	var target := _graph.closest_s(_loop, player.global_position)
+	# Only stop where at least half a block is under us (so we only go round a corner
+	# when the target spot past it is properly on the next surface).
+	var target := _graph.stop_s(_loop, _graph.closest_s(_loop, player.global_position), player.global_position, SETTLE_MAX)
 	# Shorter way round the loop.
 	var ahead := fposmod(target - _s, length)
 	var dir := 1.0

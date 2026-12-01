@@ -81,6 +81,38 @@ func closest_s(loop: int, point: Vector2) -> float:
 			best_s = seg.s0 + seg.length * k
 	return best_s
 
+## Where to stop for target arc length `s`: only on a straight run where at least
+## `min_contact` px of the body's side is on the surface (never hanging over an edge
+## or part-way round a corner). If `s` isn't such a spot, picks whichever of the two
+## nearest ones (before / after the corner) is closer to `point`.
+func stop_s(loop: int, s: float, point: Vector2, min_contact: float) -> float:
+	var lp := loops[loop]
+	s = fposmod(s, lp.length)
+	var count := lp.segments.size()
+	var i := _segment_index(lp, s)
+	var back: float   # last valid spot before the corner
+	var fwd: float    # first valid spot after it
+	if lp.segments[i].straight:
+		back = _valid_end(lp, i, min_contact)
+		if s <= back:
+			return s
+		fwd = lp.segments[(i + 2) % count].s0
+	else:
+		back = _valid_end(lp, posmod(i - 1, count), min_contact)
+		fwd = lp.segments[(i + 1) % count].s0
+	var p_back: Vector2 = pose_at(loop, back).pos
+	var p_fwd: Vector2 = pose_at(loop, fwd).pos
+	var d_back := p_back.distance_squared_to(point)
+	var d_fwd := p_fwd.distance_squared_to(point)
+	return back if d_back <= d_fwd else fwd
+
+## End of the part of straight segment `i` with at least `min_contact` px of contact.
+## Before an outside corner the body walks off the edge, so contact drops 1:1 near the end.
+func _valid_end(lp: Loop, i: int, min_contact: float) -> float:
+	var seg := lp.segments[i]
+	var cut := min_contact if lp.segments[(i + 1) % lp.segments.size()].outside else 0.0
+	return seg.s0 + maxf(seg.length - cut, 0.0)
+
 ## Find which loop a body with center `point` standing on a surface with normal `n`
 ## is on. Returns [loop, s], or [-1, 0.0] if none is close.
 func locate(point: Vector2, n: Vector2, max_dist := 8.0) -> Array:
@@ -220,6 +252,9 @@ static func _turn(seg: Segment) -> float:
 	return wrapf(seg.rot_b - seg.rot_a, -PI, PI)
 
 static func _segment_at(lp: Loop, s: float) -> Segment:
+	return lp.segments[_segment_index(lp, s)]
+
+static func _segment_index(lp: Loop, s: float) -> int:
 	# Binary search on s0.
 	var lo := 0
 	var hi := lp.segments.size() - 1
@@ -229,4 +264,4 @@ static func _segment_at(lp: Loop, s: float) -> Segment:
 			lo = mid
 		else:
 			hi = mid - 1
-	return lp.segments[lo]
+	return lo
