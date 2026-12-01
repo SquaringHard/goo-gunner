@@ -6,10 +6,9 @@ extends CharacterBody2D
 ## collision shape) until it hits the level; then it is glued (pinned) in place:
 ## no moving, no gravity. Entities never collide with each other.
 ## Needs a child CollisionShape2D named "CollisionBox". Optional child "Platform"
-## (StaticBody2D on SOLID_LAYER with a one-way shape) lets the player stand on it.
+## (StaticBody2D on physics layer 7 "solid_entity", one-way shape) lets the player stand on it.
 
 const ENTITY_LAYER := 8          # physics layer 4 "enemy" (goo-hittable entities)
-const SOLID_LAYER := 64          # physics layer 7 "solid_entity" (one-way platforms on entities)
 const PIN_MAX_DISTANCE := 4000.0   # px, how far a goo hit can push a body
 const PIN_STEP := 8.0              # px, sweep step (long sweeps can tunnel into merged tile collision)
 ## When a pushed body only grazes an edge (contact shorter than half a block),
