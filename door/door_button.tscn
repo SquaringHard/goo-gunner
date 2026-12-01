@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://door/door_button.gd" id="1"]
+[ext_resource type="Texture2D" path="res://door/button_off.png" id="2"]
+
+[sub_resource type="RectangleShape2D" id="Shape_button"]
+size = Vector2(32, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_press"]
+size = Vector2(36, 36)
+
+[node name="DoorButton" type="StaticBody2D"]
+collision_layer = 8
+collision_mask = 0
+script = ExtResource("1")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+z_index = 1
+scale = Vector2(2, 2)
+texture = ExtResource("2")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Shape_button")
+
+[node name="PressArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 16
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PressArea"]
+shape = SubResource("Shape_press")
