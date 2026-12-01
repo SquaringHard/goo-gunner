@@ -13,6 +13,9 @@
 [ext_resource type="PackedScene" path="res://door/door_button.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://levels/exit_glow.tscn" id="12"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://wife/wife.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://levels/window.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://levels/win_zone.tscn" id="16"]
 
 [node name="Main" type="Node2D" unique_id=343124]
 script = ExtResource("6")
@@ -72,6 +75,15 @@ position = Vector2(944, 464)
 position = Vector2(912, 332)
 rotation = 4.712389
 door = NodePath("../Door")
+
+[node name="Wife" parent="Levels/Level2" unique_id=1093847573 instance=ExtResource("14")]
+position = Vector2(858, 487)
+
+[node name="Window" parent="Levels/Level2" unique_id=1093847574 instance=ExtResource("15")]
+position = Vector2(1008, 464)
+
+[node name="WinZone" parent="Levels/Level2" unique_id=1093847575 instance=ExtResource("16")]
+position = Vector2(1056, 464)
 
 [node name="Player" parent="." unique_id=256111096 instance=ExtResource("1")]
 position = Vector2(165, 452)
