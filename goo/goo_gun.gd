@@ -55,37 +55,24 @@ func _fire(dir: Vector2) -> void:
 		collider = hit.collider
 		surface_dist = hit.distance
 
-	# 2) Entities between us and that surface. Things that only react to shots
-	#    (e.g. buttons) are passed through. The first GooBody (robot, box) stops the
-	#    shot: the goo carries it along until it hits the level, where it's glued, and
-	#    the shot ends there (no splat on the surface behind it).
-	var pierced: Array[Object] = []
-	var stopper: GooBody = null
+	# 2) Every entity between us and that surface gets blasted along the shot
+	#    (or reacts to it, e.g. buttons get pressed).
+	var bodies: Array[Object] = []
 	for i in MAX_ENTITIES_PER_SHOT:
 		var e_hit := _cast(space, origin, dir, surface_dist, entity_mask, exclude)
 		if e_hit.is_empty():
 			break
 		exclude.append(e_hit.rid)
-		if e_hit.collider is GooBody:
-			stopper = e_hit.collider
-			break
 		if e_hit.collider.has_method("goo_hit"):
-			pierced.append(e_hit.collider)
-	for thing in pierced:
-		thing.goo_hit(dir)
+			bodies.append(e_hit.collider)
+	for body in bodies:
+		body.goo_hit(dir)
 
-	if stopper:
-		stopper.goo_hit(dir)
-		hit_pos = stopper.global_position
-		hit_normal = -dir
-		collider = stopper
-		_spawn_trail(origin, hit_pos, true)
-	else:
-		_spawn_trail(origin, hit_pos, collider != null)
-		if collider and collider.has_method("goo_hit"):
-			collider.goo_hit(dir)   # level pieces that react to shots (e.g. windows)
-		elif collider is TileMapLayer or (collider is StaticBody2D and not collider.is_in_group(NO_GOO_GROUP)):
-			GooSplat.spawn(get_tree().current_scene, collider, hit_pos, hit_normal, dir)
+	_spawn_trail(origin, hit_pos, collider != null)
+	if collider and collider.has_method("goo_hit"):
+		collider.goo_hit(dir)   # level pieces that react to shots (e.g. windows)
+	elif collider is TileMapLayer or (collider is StaticBody2D and not collider.is_in_group(NO_GOO_GROUP)):
+		GooSplat.spawn(get_tree().current_scene, collider, hit_pos, hit_normal, dir)
 	fired.emit(dir, hit_pos, hit_normal, collider)
 
 ## Sweeps the shot circle from `origin` along `dir` for `length` px.
