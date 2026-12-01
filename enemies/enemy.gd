@@ -1,6 +1,6 @@
 @tool
-extends GooBody
-## Running robot.
+extends Robot
+## Running robot (shared robot behaviour: see Robot).
 ## WAIT:   idle on its surface (harmless). Wakes when the player is within
 ##         `detect_range` with clear line of sight.
 ## CHASE:  crawls along the surfaces (floor/wall/ceiling) connected to the one it's on
@@ -13,7 +13,7 @@ extends GooBody
 ## Placement: drag the robot near a surface; in the editor it snaps live onto the
 ## surface under its feet. Rotate it to put it on a wall (±90°) or ceiling (180°).
 
-enum Mode { WAIT, CHASE, DEAD }
+enum Mode { WAIT, CHASE }
 
 const SETTLE_MAX := 16.0    # px, less contact than this (half a block) -> slide onto the block
 const SETTLE_TIME := 0.08   # sec, that slide
@@ -26,8 +26,6 @@ const SETTLE_TIME := 0.08   # sec, that slide
 @export var dead_texture: Texture2D = preload("res://enemies/robot1_dead.png")
 
 var mode := Mode.WAIT
-var dead: bool:
-	get: return mode == Mode.DEAD
 ## Outward normal of the surface we're on (our "up").
 var surface_n := Vector2.UP
 
@@ -38,9 +36,6 @@ var _s := 0.0        # arc length along that loop
 var _v := 0.0        # signed speed along the loop (px/s)
 var _settle_tween: Tween
 var _tiles: TileMapLayer   # the level tilemap, looked up once
-
-@onready var sprite: Sprite2D = $Sprite2D
-@onready var hitbox: Area2D = $Hitbox
 
 func _ready() -> void:
 	super()
@@ -53,10 +48,12 @@ func _ready() -> void:
 # ---------------------------------------------------------------- modes
 
 func _move(delta: float) -> void:
+	if dead:
+		super(delta)  # plain gravity (e.g. after being dropped)
+		return
 	match mode:
 		Mode.WAIT: _wait_process()
 		Mode.CHASE: _chase_process(delta)
-		Mode.DEAD: super(delta)  # plain gravity (e.g. after being dropped)
 
 func _enter_wait() -> void:
 	mode = Mode.WAIT
@@ -66,11 +63,7 @@ func _enter_wait() -> void:
 
 func _wait_process() -> void:
 	var player := _player()
-	if player == null or player.get("dead"): return
-	if global_position.distance_to(player.global_position) > detect_range:
-		return
-	if not _ray(global_position, player.global_position).is_empty():
-		return  # line of sight blocked
+	if player == null or player.get("dead") or not _sees(player, detect_range): return
 	mode = Mode.CHASE
 	_v = 0.0
 	sprite.texture = active_texture
@@ -127,14 +120,10 @@ func _level() -> TileMapLayer:
 # ---------------------------------------------------------------- death
 
 func goo_hit(direction: Vector2) -> void:
-	_die()
 	super(direction)
 	_settle(direction)
 
-func _die() -> void:
-	if mode == Mode.DEAD: return
-	mode = Mode.DEAD
-	hitbox.set_deferred("monitoring", false)
+func _on_die() -> void:
 	sprite.texture = dead_texture
 	# Square up (it may have died mid-way round a corner) and get out of any block.
 	rotation = snappedf(rotation, PI / 2.0)
@@ -184,28 +173,13 @@ func _settle(dir: Vector2) -> void:
 
 ## Touching goo while alive: glued and dead where it is.
 func _on_touch_goo() -> void:
-	if mode == Mode.DEAD:
+	if dead:
 		super()
 		return
 	_die()
 	pinned = true
 	set_standable(true)
 	_settle(-surface_n)
-
-func _on_goo_hit() -> void:
-	set_standable(true)   # dead robots are one-way platforms for the player
-
-func _on_hitbox_area_entered(area: Area2D) -> void:
-	if mode != Mode.CHASE: return
-	var target := area.get_parent()
-	if target.has_method("die"): target.die()
-
-func _snaps_in_editor() -> bool:
-	return true
-
-## Only dead robots can be picked up.
-func can_be_grabbed() -> bool:
-	return dead
 
 func reset() -> void:
 	if _settle_tween: _settle_tween.kill()
@@ -219,11 +193,3 @@ func reset() -> void:
 ## Half size of our box in our own frame (x = along surface, y = away from it).
 func _half() -> Vector2:
 	return (collision_box.shape as RectangleShape2D).size * 0.5
-
-func _player() -> Node2D:
-	return get_tree().get_first_node_in_group(&"player") as Node2D
-
-## Ray against the level. Returns the hit dictionary or {}.
-func _ray(from: Vector2, to: Vector2) -> Dictionary:
-	var query := PhysicsRayQueryParameters2D.create(from, to, 1, [get_rid()])
-	return get_world_2d().direct_space_state.intersect_ray(query)
