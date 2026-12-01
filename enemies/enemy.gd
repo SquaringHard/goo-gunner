@@ -29,8 +29,6 @@ var dead: bool:
 var surface_n := Vector2.UP
 
 var _start_n := Vector2.UP
-var _attached := false
-var _attach_tries := 0
 var _graph: SurfaceGraph
 var _loop := -1      # which surface loop we're crawling on
 var _s := 0.0        # arc length along that loop
@@ -41,25 +39,16 @@ var _v := 0.0        # signed speed along the loop (px/s)
 
 func _ready() -> void:
 	super()
-	if Engine.is_editor_hint():
-		return
+	if Engine.is_editor_hint(): return
+	# Placement (position/rotation) is done by the editor snap; our "up" follows the rotation.
+	surface_n = _snap_axis(Vector2.UP.rotated(rotation))
+	_start_n = surface_n
 	_enter_wait()
 
 func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint():
-		return
-	if not _attached:
-		# Level (tilemap) collision only exists after the first physics frame or so;
-		# keep trying to snap onto our surface until the ray finds it.
-		_attach_tries += 1
-		if not _attach_to_surface(Vector2.UP.rotated(rotation)) and _attach_tries < 10:
-			return
-		_attached = true
-		_start_position = global_position
-		_start_rotation = rotation
-		_start_n = surface_n
-	if mode == Mode.CHASE and GooSplat.find_touching(self, collision_box):
-		_die()             # crawled into goo: glued and dead where it is
+	if Engine.is_editor_hint(): return
+	if mode != Mode.DEAD and GooSplat.find_touching(self, collision_box):
+		_die()             # touching goo: glued and dead where it is
 		pinned = true
 		set_standable(true)
 		return
@@ -140,19 +129,6 @@ func _locate_on_graph() -> bool:
 func _level() -> TileMapLayer:
 	var nodes := get_tree().current_scene.find_children("*", "TileMapLayer", true, false)
 	return nodes[0] as TileMapLayer if not nodes.is_empty() else null
-
-# ---------------------------------------------------------------- surfaces
-
-## Snap onto the surface below our feet (along -up) and face away from it.
-## Returns false if no surface was found.
-func _attach_to_surface(up: Vector2) -> bool:
-	surface_n = _snap_axis(up)
-	rotation = surface_n.angle() + PI / 2.0
-	var hit := _ray(global_position, global_position - surface_n * 2000.0)
-	if hit.is_empty():
-		return false
-	global_position = (hit.position as Vector2) + surface_n * (_half().y + 0.1)
-	return true
 
 # ---------------------------------------------------------------- death
 
