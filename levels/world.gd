@@ -28,16 +28,13 @@ func _ready() -> void:
 	layer.add_child(_flash_rect)
 	add_child(layer)
 	for child in $Levels.get_children():
-		if child is Level:
-			levels.append(child)
+		if child is Level: levels.append(child)
 
 func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Node2D
-	if player == null:
-		return
+	if player == null: return
 	var i := _level_at(player.global_position)
-	if i == -1:
-		return
+	if i == -1: return
 	if i != _view:
 		var first := _view == -1
 		_view = i
@@ -48,26 +45,22 @@ func _physics_process(_delta: float) -> void:
 
 ## Brief white screen flash (on death / restart).
 func flash() -> void:
-	if _flash_tween:
-		_flash_tween.kill()
+	if _flash_tween: _flash_tween.kill()
 	_flash_rect.color.a = FLASH_ALPHA
 	_flash_tween = create_tween()
 	_flash_tween.tween_property(_flash_rect, "color:a", 0.0, FLASH_TIME)
 
 ## Called by the player on respawn: reset the checkpoint level.
 func reset_checkpoint_level() -> void:
-	if _checkpoint >= 0:
-		levels[_checkpoint].reset()
+	if _checkpoint >= 0: levels[_checkpoint].reset()
 
 func _level_at(point: Vector2) -> int:
 	for i in levels.size():
-		if levels[i].bounds().has_point(point):
-			return i
+		if levels[i].bounds().has_point(point): return i
 	return -1
 
 func _move_camera(target: Vector2, instant: bool) -> void:
-	if _tween:
-		_tween.kill()
+	if _tween: _tween.kill()
 	if instant:
 		camera.global_position = target
 		camera.reset_smoothing()

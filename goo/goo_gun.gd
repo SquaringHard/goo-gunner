@@ -27,12 +27,10 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_cooldown_left = maxf(_cooldown_left - delta, 0.0)
 	var shooter := get_parent()
-	if shooter and shooter.get("dead"):
-		return
+	if shooter and shooter.get("dead"): return
 	if Input.is_action_just_pressed("shoot") and _cooldown_left <= 0.0 and not _mouse_on_ui():
 		var dir := (get_global_mouse_position() - global_position).normalized()
-		if dir != Vector2.ZERO:
-			_fire(dir)
+		if dir != Vector2.ZERO: _fire(dir)
 
 func _fire(dir: Vector2) -> void:
 	_cooldown_left = COOLDOWN
@@ -40,8 +38,7 @@ func _fire(dir: Vector2) -> void:
 	var space := get_world_2d().direct_space_state
 	var exclude: Array[RID] = []
 	var shooter := get_parent()
-	if shooter is CollisionObject2D:
-		exclude.append(shooter.get_rid())
+	if shooter is CollisionObject2D: exclude.append(shooter.get_rid())
 
 	# 1) Where does the shot hit the level?
 	var hit_pos := origin + dir * MAX_RANGE
@@ -60,8 +57,7 @@ func _fire(dir: Vector2) -> void:
 	var bodies: Array[Object] = []
 	for i in MAX_ENTITIES_PER_SHOT:
 		var e_hit := _cast(space, origin, dir, surface_dist, entity_mask, exclude)
-		if e_hit.is_empty():
-			break
+		if e_hit.is_empty(): break
 		exclude.append(e_hit.rid)
 		if e_hit.collider.has_method("goo_hit"):
 			bodies.append(e_hit.collider)
@@ -69,8 +65,7 @@ func _fire(dir: Vector2) -> void:
 		body.goo_hit(dir)
 
 	_spawn_trail(origin, hit_pos, collider != null)
-	if collider and collider.has_method("goo_hit"):
-		collider.goo_hit(dir)   # level pieces that react to shots (e.g. windows)
+	if collider and collider.has_method("goo_hit"): collider.goo_hit(dir)   # level pieces that react to shots (e.g. windows)
 	elif collider is TileMapLayer or (collider is StaticBody2D and not collider.is_in_group(NO_GOO_GROUP)):
 		GooSplat.spawn(get_tree().current_scene, collider, hit_pos, hit_normal, dir)
 	fired.emit(dir, hit_pos, hit_normal, collider)
@@ -85,8 +80,7 @@ func _cast(space: PhysicsDirectSpaceState2D, origin: Vector2, dir: Vector2, leng
 	query.collision_mask = mask
 	query.exclude = exclude
 	var fractions := space.cast_motion(query)
-	if fractions[1] >= 1.0:
-		return {}
+	if fractions[1] >= 1.0: return {}
 	# Casts are only accurate to ~1/256 of their length: refine with a short
 	# second cast starting from the last safe point.
 	var safe_dist := length * fractions[0]
@@ -100,8 +94,7 @@ func _cast(space: PhysicsDirectSpaceState2D, origin: Vector2, dir: Vector2, leng
 	query.transform = Transform2D(0.0, contact_center)
 	query.motion = Vector2.ZERO
 	var info := space.get_rest_info(query)
-	if info.is_empty():
-		return {}
+	if info.is_empty(): return {}
 	return {
 		point = info.point,
 		normal = info.normal,

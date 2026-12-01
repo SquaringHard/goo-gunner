@@ -52,10 +52,8 @@ func pose_at(loop: int, s: float) -> Dictionary:
 	var seg := _segment_at(lp, s)
 	var k := 0.0 if seg.length <= 0.0 else clampf((s - seg.s0) / seg.length, 0.0, 1.0)
 	var pos: Vector2
-	if seg.straight or not seg.outside:
-		pos = seg.a.lerp(seg.b, k)
-	else:
-		pos = seg.pivot + (seg.a - seg.pivot).rotated(_turn(seg) * k)
+	if seg.straight or not seg.outside: pos = seg.a.lerp(seg.b, k)
+	else: pos = seg.pivot + (seg.a - seg.pivot).rotated(_turn(seg) * k)
 	return {
 		pos = pos,
 		rot = seg.rot_a + _turn(seg) * k,
@@ -73,8 +71,7 @@ func closest_s(loop: int, point: Vector2) -> float:
 			if seg.straight:
 				var ab := seg.b - seg.a
 				k = clampf((point - seg.a).dot(ab) / ab.length_squared(), 0.0, 1.0)
-			else:
-				k = 0.5
+			else: k = 0.5
 		var d := point.distance_squared_to(seg.a.lerp(seg.b, k))
 		if d < best_d:
 			best_d = d
@@ -94,8 +91,7 @@ func stop_s(loop: int, s: float, point: Vector2, min_contact: float) -> float:
 	var fwd: float    # first valid spot after it
 	if lp.segments[i].straight:
 		back = _valid_end(lp, i, min_contact)
-		if s <= back:
-			return s
+		if s <= back: return s
 		fwd = lp.segments[(i + 2) % count].s0
 	else:
 		back = _valid_end(lp, posmod(i - 1, count), min_contact)
@@ -120,8 +116,7 @@ func locate(point: Vector2, n: Vector2, max_dist := 8.0) -> Array:
 	var best_d := max_dist * max_dist
 	for li in loops.size():
 		for seg in loops[li].segments:
-			if not seg.straight or not seg.n_a.is_equal_approx(n):
-				continue
+			if not seg.straight or not seg.n_a.is_equal_approx(n): continue
 			var ab := seg.b - seg.a
 			var k := 0.0 if ab == Vector2.ZERO else clampf((point - seg.a).dot(ab) / ab.length_squared(), 0.0, 1.0)
 			var d := point.distance_squared_to(seg.a.lerp(seg.b, k))
@@ -142,8 +137,7 @@ func _build(tm: TileMapLayer, half: Vector2) -> void:
 	var faces: Array = []
 	for cell: Vector2i in tm.get_used_cells():
 		for n: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
-			if tm.get_cell_source_id(cell + n) != -1:
-				continue
+			if tm.get_cell_source_id(cell + n) != -1: continue
 			var a: Vector2i
 			var b: Vector2i
 			match n:
@@ -157,8 +151,7 @@ func _build(tm: TileMapLayer, half: Vector2) -> void:
 	# 2) Link faces into loops. At an ambiguous corner prefer: inside turn, straight, outside turn.
 	var used := {}
 	for first in faces.size():
-		if used.has(first):
-			continue
+		if used.has(first): continue
 		var chain: Array = []
 		var f: int = first
 		while not used.has(f):
@@ -172,13 +165,10 @@ func _build(tm: TileMapLayer, half: Vector2) -> void:
 					if faces[cand].n == want:
 						next = cand
 						break
-				if next != -1:
-					break
-			if next == -1:
-				break   # open chain (shouldn't happen for tile outlines)
+				if next != -1: break
+			if next == -1: break   # open chain (shouldn't happen for tile outlines)
 			f = next
-		if chain.size() >= 4:
-			_add_loop(tm, chain, half)
+		if chain.size() >= 4: _add_loop(tm, chain, half)
 
 ## Turn a chain of faces into a center path.
 func _add_loop(tm: TileMapLayer, chain: Array, half: Vector2) -> void:
@@ -196,8 +186,7 @@ func _add_loop(tm: TileMapLayer, chain: Array, half: Vector2) -> void:
 		if runs.is_empty() or runs[-1].n != Vector2(face.n):
 			var n := Vector2(face.n)
 			runs.append({n = n, t = Vector2(-n.y, n.x), k0 = a, k1 = b})
-		else:
-			runs[-1].k1 = b
+		else: runs[-1].k1 = b
 
 	var lp := Loop.new()
 	var h := half.y + 0.5   # keep a hair off the surface
@@ -211,8 +200,7 @@ func _add_loop(tm: TileMapLayer, chain: Array, half: Vector2) -> void:
 		# width before an inside corner / past an outside corner.
 		var foot_a: Vector2 = r.k0 + r.t * w
 		var foot_b: Vector2 = r.k1 + r.t * w if outside_next else r.k1 - r.t * w
-		if (foot_b - foot_a).dot(r.t) < 0.0:
-			foot_b = foot_a
+		if (foot_b - foot_a).dot(r.t) < 0.0: foot_b = foot_a
 		var seg := Segment.new()
 		seg.a = foot_a + r.n * h
 		seg.b = foot_b + r.n * h
@@ -260,8 +248,6 @@ static func _segment_index(lp: Loop, s: float) -> int:
 	var hi := lp.segments.size() - 1
 	while lo < hi:
 		var mid := (lo + hi + 1) / 2
-		if lp.segments[mid].s0 <= s:
-			lo = mid
-		else:
-			hi = mid - 1
+		if lp.segments[mid].s0 <= s: lo = mid
+		else: hi = mid - 1
 	return lo

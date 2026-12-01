@@ -53,8 +53,7 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0.0
 		move_and_slide()
 		_respawn_timer -= delta
-		if _respawn_timer <= 0.0:
-			respawn()
+		if _respawn_timer <= 0.0: respawn()
 		return
 
 	if Input.is_action_just_pressed("grab"):
@@ -76,8 +75,7 @@ func _physics_process(delta: float) -> void:
 	if absf(velocity.x) > SPEED:
 		# Carrying propulsion momentum: decelerate toward walk speed instead of snapping.
 		velocity.x = move_toward(velocity.x, signf(velocity.x) * SPEED, PROPEL_DECEL * delta)
-	else:
-		velocity.x = dir * SPEED
+	else: velocity.x = dir * SPEED
 	if dir != 0.0: sprite.flip_h = dir < 0.0
 
 	var bounced := _move_with_bounce()
@@ -98,8 +96,7 @@ func _animate(delta: float, dir: float) -> void:
 		_set_texture(TEX_IDLE)
 
 func _set_texture(tex: Texture2D) -> void:
-	if sprite.texture != tex:
-		sprite.texture = tex
+	if sprite.texture != tex: sprite.texture = tex
 
 ## move_and_slide, but propelled impacts reflect part of the velocity instead of
 ## killing it. Returns true if a bounce happened.
@@ -111,8 +108,7 @@ func _move_with_bounce() -> bool:
 		velocity = Vector2.ZERO
 		propelled = false
 		return false
-	if not propelled:
-		return false
+	if not propelled: return false
 
 	var v_new := v_before
 	var bounced := false
@@ -181,8 +177,7 @@ func drop_carried() -> void:
 	var target := box_center - body.collision_box.position
 	var fits := body.fits_at(target)
 	body.release()
-	if fits:
-		body.global_position = target
+	if fits: body.global_position = target
 
 func die() -> void:
 	if dead: return
@@ -197,20 +192,17 @@ func die() -> void:
 
 func _flash() -> void:
 	var world := get_tree().get_first_node_in_group(&"world")
-	if world:
-		world.flash()
+	if world: world.flash()
 
 func respawn() -> void:
 	dead = false
 	propelled = false
 	_goo_grace = 0.0
-	if carried:
-		carried.reset()   # carried from another level: back to its own start
+	if carried: carried.reset()   # carried from another level: back to its own start
 	carried = null
 	get_tree().call_group(&"rocket", "queue_free")
 	var world := get_tree().get_first_node_in_group(&"world")
-	if world:
-		world.reset_checkpoint_level()
+	if world: world.reset_checkpoint_level()
 	else:
 		GooSplat.clear_all(get_tree())
 		get_tree().call_group(GooBody.RESET_GROUP, "reset")

@@ -52,8 +52,7 @@ static func spawn(parent: Node, surface: Object, point: Vector2, surface_normal:
 		if existing.normal == n and existing.global_position.distance_to(center) < 1.0:
 			return null
 
-	if _scene == null:
-		_scene = load("res://goo/goo_splat.tscn")
+	if _scene == null: _scene = load("res://goo/goo_splat.tscn")
 	var splat: GooSplat = _scene.instantiate()
 	splat.normal = n
 	splat.position = center
@@ -64,8 +63,7 @@ static func spawn(parent: Node, surface: Object, point: Vector2, surface_normal:
 
 func _set_look(tex: Texture2D, clip_left: bool, clip_right: bool) -> void:
 	var sprite := $Sprite2D as Sprite2D
-	if not _used_rects.has(tex):
-		_used_rects[tex] = tex.get_image().get_used_rect()
+	if not _used_rects.has(tex): _used_rects[tex] = tex.get_image().get_used_rect()
 	var used: Rect2i = _used_rects[tex]
 	sprite.texture = tex
 	sprite.centered = false
@@ -75,10 +73,8 @@ func _set_look(tex: Texture2D, clip_left: bool, clip_right: bool) -> void:
 	var half := BLOCK * 0.5 / sprite.scale.x
 	var x0 := float(used.position.x)
 	var x1 := float(used.end.x)
-	if clip_left:
-		x0 = maxf(x0, mid - half)
-	if clip_right:
-		x1 = minf(x1, mid + half)
+	if clip_left: x0 = maxf(x0, mid - half)
+	if clip_right: x1 = minf(x1, mid + half)
 	sprite.region_rect = Rect2(x0, used.position.y, x1 - x0, used.size.y)
 	sprite.position = Vector2((x0 - mid) * sprite.scale.x, -BLOCK * 0.5)
 
@@ -86,8 +82,7 @@ func _set_look(tex: Texture2D, clip_left: bool, clip_right: bool) -> void:
 ## If several are touched, returns the one closest to the shape's center.
 static func find_touching(body: CollisionObject2D, shape_node: CollisionShape2D, grow := 0.5) -> GooSplat:
 	var rect := shape_node.shape as RectangleShape2D
-	if rect == null:
-		return null
+	if rect == null: return null
 	var probe := RectangleShape2D.new()
 	probe.size = rect.size + Vector2(grow, grow) * 2.0
 	var query := PhysicsShapeQueryParameters2D.new()
@@ -101,8 +96,7 @@ static func find_touching(body: CollisionObject2D, shape_node: CollisionShape2D,
 	var best_dist := INF
 	for hit in hits:
 		var splat := hit.collider as GooSplat
-		if splat == null:
-			continue
+		if splat == null: continue
 		var d := splat.global_position.distance_squared_to(shape_node.global_position)
 		if d < best_dist:
 			best = splat
@@ -128,8 +122,6 @@ static func _exposed_face(tm: TileMapLayer, cell: Vector2i, point: Vector2, shot
 	return best
 
 static func _snap_to_axis(n: Vector2) -> Vector2:
-	if n == Vector2.ZERO:
-		return Vector2.UP
-	if absf(n.x) > absf(n.y):
-		return Vector2(signf(n.x), 0.0)
+	if n == Vector2.ZERO: return Vector2.UP
+	if absf(n.x) > absf(n.y): return Vector2(signf(n.x), 0.0)
 	return Vector2(0.0, signf(n.y))

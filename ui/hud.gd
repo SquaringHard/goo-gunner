@@ -21,8 +21,7 @@ func _ready() -> void:
 	win_overlay.visible = false
 
 func _process(delta: float) -> void:
-	if not get_tree().paused:
-		time += delta
+	if not get_tree().paused: time += delta
 	timer_label.text = format_time(time)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -36,15 +35,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func toggle_pause() -> void:
-	if won:
-		return
+	if won: return
 	get_tree().paused = not get_tree().paused
 	paused_overlay.visible = get_tree().paused
 
 ## Stop the run and show the win screen.
 func show_win() -> void:
-	if won:
-		return
+	if won: return
 	won = true
 	get_tree().paused = true
 	paused_overlay.visible = false

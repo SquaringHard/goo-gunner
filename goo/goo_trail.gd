@@ -20,5 +20,4 @@ func _ready() -> void:
 func _draw() -> void:
 	draw_line(from, to, Color.WHITE, WIDTH, true)
 	draw_circle(from, WIDTH * 0.6, Color.WHITE)
-	if show_splat:
-		draw_circle(to, SPLAT_RADIUS, Color.WHITE)
+	if show_splat: draw_circle(to, SPLAT_RADIUS, Color.WHITE)

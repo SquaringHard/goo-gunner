@@ -36,8 +36,7 @@ var _snapping := false
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
-		if _snaps_in_editor():
-			set_notify_transform(true)
+		if _snaps_in_editor(): set_notify_transform(true)
 		return
 	_start_position = global_position
 	_start_rotation = rotation
@@ -45,13 +44,11 @@ func _ready() -> void:
 	add_to_group(RESET_GROUP)
 
 func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint():
-		return
+	if Engine.is_editor_hint(): return
 	if carrier:
 		_follow_carrier()
 		return
-	if pinned:
-		return
+	if pinned: return
 	if GooSplat.find_touching(self, collision_box):
 		velocity = Vector2.ZERO
 		return
@@ -64,8 +61,7 @@ func _move(delta: float) -> void:
 
 ## Called by the goo gun for every body its shot passes through.
 func goo_hit(direction: Vector2) -> void:
-	if carrier:
-		carrier.call("drop_carried")
+	if carrier: carrier.call("drop_carried")
 	velocity = Vector2.ZERO
 	var dir := direction.normalized()
 	var limit := PIN_MAX_DISTANCE
@@ -99,8 +95,7 @@ func _corner_correct(dir: Vector2, normal: Vector2) -> bool:
 	for offset in range(1, int(CORNER_TOLERANCE) + 1):
 		for side in [1.0, -1.0]:
 			var nudge: Vector2 = tangent * side * offset
-			if test_move(global_transform, nudge):
-				continue  # nudge itself is blocked
+			if test_move(global_transform, nudge): continue  # nudge itself is blocked
 			if test_move(global_transform.translated(nudge), dir * PIN_STEP):
 				continue  # still blocked after nudging
 			global_position += nudge
@@ -132,8 +127,7 @@ func grab(by: CollisionObject2D) -> void:
 ## Whether our collision box would fit at `pos` (with rotation `rot`) without
 ## overlapping anything we collide with.
 func fits_at(pos: Vector2, rot := NAN) -> bool:
-	if is_nan(rot):
-		rot = rotation
+	if is_nan(rot): rot = rotation
 	var query := PhysicsShapeQueryParameters2D.new()
 	query.shape = collision_box.shape
 	query.transform = Transform2D(rot, pos) * collision_box.transform
@@ -154,8 +148,7 @@ func set_standable(on: bool) -> void:
 	_update_platform()
 
 func _update_platform() -> void:
-	if _platform_shape == null:
-		return
+	if _platform_shape == null: return
 	var on := standable and carrier == null
 	if on:
 		# Keep the platform upright (top is always "up") whatever our rotation,
@@ -193,11 +186,9 @@ func _notification(what: int) -> void:
 ## read straight from the tilemap cells (no physics in the editor).
 func _editor_snap() -> void:
 	var root := get_tree().edited_scene_root if get_tree() else null
-	if root == null or not root.is_ancestor_of(self):
-		return
+	if root == null or not root.is_ancestor_of(self): return
 	var nodes := root.find_children("*", "TileMapLayer", true, false)
-	if nodes.is_empty():
-		return
+	if nodes.is_empty(): return
 	var tm := nodes[0] as TileMapLayer
 	var up := Vector2.UP.rotated(rotation)
 	var n := Vector2(signf(up.x), 0.0) if absf(up.x) > absf(up.y) else Vector2(0.0, signf(up.y))
@@ -218,15 +209,12 @@ func _editor_snap() -> void:
 			if tm.get_cell_source_id(cell) != -1:
 				found = true
 				break
-	if not found:
-		return
+	if not found: return
 	var face := tm.to_global(tm.map_to_local(cell) + Vector2(n) * Vector2(tm.tile_set.tile_size) * 0.5)
 	var half := (($CollisionBox as CollisionShape2D).shape as RectangleShape2D).size.y * 0.5
 	var pos := global_position
-	if n.x != 0.0:
-		pos.x = face.x + n.x * (half + 0.1)
-	else:
-		pos.y = face.y + n.y * (half + 0.1)
+	if n.x != 0.0: pos.x = face.x + n.x * (half + 0.1)
+	else: pos.y = face.y + n.y * (half + 0.1)
 	rotation = n.angle() + PI / 2.0
 	global_position = pos
 
