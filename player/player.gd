@@ -28,6 +28,8 @@ var spawn_point: Vector2
 ## Only propelled impacts bounce, so normal jumping/landing feels the same as before.
 var propelled := false
 var _goo_grace := 0.0
+## Goo we were touching after last frame's move (reused this frame instead of querying again).
+var _goo: GooSplat = null
 ## Entity we're carrying, or null.
 var carried: GooBody = null
 
@@ -60,7 +62,7 @@ func _physics_process(delta: float) -> void:
 		if carried: drop_carried()
 		else: _try_grab()
 
-	var goo := _touching_goo()
+	var goo := _goo if _goo_grace <= 0.0 and is_instance_valid(_goo) else null
 	if goo:
 		_stuck_process(goo)
 		_set_texture(TEX_IDLE)
@@ -103,7 +105,8 @@ func _set_texture(tex: Texture2D) -> void:
 func _move_with_bounce() -> bool:
 	var v_before := velocity
 	move_and_slide()
-	if _touching_goo():
+	_goo = _touching_goo()
+	if _goo:
 		# Goo catches you instead of bouncing (momentum is killed next frame).
 		velocity = Vector2.ZERO
 		propelled = false
@@ -198,6 +201,7 @@ func respawn() -> void:
 	dead = false
 	propelled = false
 	_goo_grace = 0.0
+	_goo = null
 	if carried: carried.reset()   # carried from another level: back to its own start
 	carried = null
 	get_tree().call_group(&"rocket", "queue_free")   # rockets in flight
