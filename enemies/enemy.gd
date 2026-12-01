@@ -37,6 +37,7 @@ var _loop := -1      # which surface loop we're crawling on
 var _s := 0.0        # arc length along that loop
 var _v := 0.0        # signed speed along the loop (px/s)
 var _settle_tween: Tween
+var _tiles: TileMapLayer   # the level tilemap, looked up once
 
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var hitbox: Area2D = $Hitbox
@@ -128,8 +129,10 @@ func _locate_on_graph() -> bool:
 	return _loop >= 0
 
 func _level() -> TileMapLayer:
-	var nodes := get_tree().current_scene.find_children("*", "TileMapLayer", true, false)
-	return nodes[0] as TileMapLayer if not nodes.is_empty() else null
+	if _tiles == null:
+		var nodes := get_tree().current_scene.find_children("*", "TileMapLayer", true, false)
+		if not nodes.is_empty(): _tiles = nodes[0]
+	return _tiles
 
 # ---------------------------------------------------------------- death
 
