@@ -6,7 +6,8 @@ extends CharacterBody2D
 ## collision shape) until it hits the level; then it is glued (pinned) in place:
 ## no moving, no gravity. Entities never collide with each other.
 ## Needs a child CollisionShape2D named "CollisionBox". Optional child "Platform"
-## (StaticBody2D on physics layer 7 "solid_entity", one-way shape) lets the player stand on it.
+## (StaticBody2D on physics layer 7 "solid_entity") makes us solid for the player
+## (stand on it, bump into its sides/bottom) while `standable`.
 
 const ENTITY_LAYER := 8          # physics layer 4 "enemy" (goo-hittable entities)
 const PIN_MAX_DISTANCE := 4000.0   # px, how far a goo hit can push a body
@@ -25,10 +26,14 @@ var _start_position: Vector2
 var _start_rotation: float
 var _start_layer: int
 var _layer_before_grab: int
-## Whether the player can stand on top of us (when not carried).
+## Whether we're solid for the player (when not carried).
 @export var standable := false
 var _start_standable := false
 var _snapping := false
+var _player: PhysicsBody2D
+## The player is (partly) inside us, e.g. we were dropped/pushed/fell onto them: we're
+## not solid for them until they're out, so they don't get shoved or trapped.
+var _passing_player := false
 
 @onready var _platform_shape: CollisionShape2D = get_node_or_null("Platform/CollisionShape2D")
 
@@ -47,6 +52,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint(): return
+	_update_player_pass()
 	if carrier:
 		_follow_carrier()
 		return
@@ -147,7 +153,7 @@ func release() -> void:
 	velocity = Vector2.ZERO
 	_update_platform()
 
-## Turn the one-way platform on top of us on/off.
+## Make us solid for the player or not.
 func set_standable(on: bool) -> void:
 	standable = on
 	_update_platform()
@@ -156,14 +162,32 @@ func _update_platform() -> void:
 	if _platform_shape == null: return
 	var on := standable and carrier == null
 	if on:
-		# Keep the platform upright (top is always "up") whatever our rotation,
-		# covering our box as it is on screen.
+		# Keep the solid box upright whatever our rotation, covering our box as it is on screen.
 		var platform := _platform_shape.get_parent() as Node2D
 		platform.global_rotation = 0.0
 		var shape := RectangleShape2D.new()
 		shape.size = world_rect().size
 		_platform_shape.shape = shape
 	_platform_shape.set_deferred("disabled", not on)
+
+## Let the player pass through us while they're inside us (see _passing_player).
+func _update_player_pass() -> void:
+	if _platform_shape == null: return
+	if _player == null:
+		_player = get_tree().get_first_node_in_group(&"player") as PhysicsBody2D
+		if _player == null: return
+	var solid := standable and carrier == null
+	var inside := solid and world_rect().grow(-1.0).intersects(_player_rect())
+	if inside == _passing_player: return
+	_passing_player = inside
+	var platform := _platform_shape.get_parent() as PhysicsBody2D
+	if inside: _player.add_collision_exception_with(platform)
+	else: _player.remove_collision_exception_with(platform)
+
+func _player_rect() -> Rect2:
+	var box := _player.get_node("CollisionBox") as CollisionShape2D
+	var size := (box.shape as RectangleShape2D).size
+	return Rect2(box.global_position - size * 0.5, size)
 
 ## Sit on top of the carrier's head; sweep up from its center so we never
 ## end up inside a ceiling.

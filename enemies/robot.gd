@@ -3,7 +3,7 @@ class_name Robot
 extends GooBody
 ## What all robots share.
 ## Alive: touching its Hitbox kills the player (while the Hitbox is monitoring).
-## Shot by goo: dead -> harmless, glued, standable (one-way platform), grabbable;
+## Shot by goo: dead -> harmless, glued, solid for the player, grabbable;
 ## falls normally when dropped. Snaps onto the surface under its feet in the editor.
 ## Needs children Sprite2D and Hitbox (Area2D, area_entered -> _on_hitbox_area_entered).
 
@@ -28,7 +28,7 @@ func _on_die() -> void:
 	pass
 
 func _on_goo_hit() -> void:
-	set_standable(true)   # dead robots are one-way platforms for the player
+	set_standable(true)   # dead robots are solid for the player
 
 func _on_hitbox_area_entered(area: Area2D) -> void:
 	if dead: return

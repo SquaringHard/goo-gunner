@@ -1,6 +1,5 @@
 extends GooBody
-## Box: falls under gravity, the player can always stand on it (one-way platform on top),
-## the player walks through its sides (like dead robots).
+## Box: falls under gravity, always solid for the player (like dead robots).
 ## Shot by goo: glued in place (see GooBody) and from then on grabbable; when carried
 ## and dropped it falls normally again.
 
