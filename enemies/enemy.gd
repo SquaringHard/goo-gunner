@@ -50,16 +50,6 @@ func _ready() -> void:
 	_start_n = surface_n
 	_enter_wait()
 
-func _physics_process(delta: float) -> void:
-	if Engine.is_editor_hint(): return
-	if mode != Mode.DEAD and GooSplat.find_touching(self, collision_box):
-		_die()             # touching goo: glued and dead where it is
-		pinned = true
-		set_standable(true)
-		_settle(-surface_n)
-		return
-	super(delta)
-
 # ---------------------------------------------------------------- modes
 
 func _move(delta: float) -> void:
@@ -191,6 +181,16 @@ func _settle(dir: Vector2) -> void:
 	if not fits_at(target): return
 	_settle_tween = create_tween()
 	_settle_tween.tween_property(self, "global_position", target, SETTLE_TIME)
+
+## Touching goo while alive: glued and dead where it is.
+func _on_touch_goo() -> void:
+	if mode == Mode.DEAD:
+		super()
+		return
+	_die()
+	pinned = true
+	set_standable(true)
+	_settle(-surface_n)
 
 func _on_goo_hit() -> void:
 	set_standable(true)   # dead robots are one-way platforms for the player

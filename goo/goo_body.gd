@@ -52,9 +52,14 @@ func _physics_process(delta: float) -> void:
 		return
 	if pinned: return
 	if GooSplat.find_touching(self, collision_box):
-		velocity = Vector2.ZERO
+		_on_touch_goo()
 		return
 	_move(delta)
+
+## Touching a goo splat (and not glued/carried): stuck, no movement this frame.
+## Override for other reactions (e.g. robots die).
+func _on_touch_goo() -> void:
+	velocity = Vector2.ZERO
 
 ## Normal movement; override in subclasses.
 func _move(delta: float) -> void:
