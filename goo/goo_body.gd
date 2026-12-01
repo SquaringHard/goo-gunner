@@ -26,7 +26,8 @@ var _start_rotation: float
 var _start_layer: int
 var _layer_before_grab: int
 ## Whether the player can stand on top of us (when not carried).
-var standable := false
+@export var standable := false
+var _start_standable := false
 var _snapping := false
 
 @onready var _platform_shape: CollisionShape2D = get_node_or_null("Platform/CollisionShape2D")
@@ -40,6 +41,8 @@ func _ready() -> void:
 	_start_position = global_position
 	_start_rotation = rotation
 	_start_layer = collision_layer
+	_start_standable = standable
+	_update_platform()
 	add_to_group(RESET_GROUP)
 
 func _physics_process(delta: float) -> void:
@@ -224,7 +227,7 @@ static func snap_axis(v: Vector2) -> Vector2:
 ## Restore the state from level start (called on player respawn).
 func reset() -> void:
 	carrier = null
-	set_standable(false)
+	set_standable(_start_standable)
 	collision_layer = _start_layer
 	global_position = _start_position
 	rotation = _start_rotation

@@ -12,12 +12,6 @@ var gooed := false
 
 @onready var sprite: Sprite2D = $Sprite2D
 
-func _ready() -> void:
-	super()
-	if Engine.is_editor_hint():
-		return
-	set_standable(true)
-
 func _on_goo_hit() -> void:
 	gooed = true
 	sprite.texture = gooed_texture
@@ -30,4 +24,3 @@ func reset() -> void:
 	super()
 	gooed = false
 	sprite.texture = normal_texture
-	set_standable(true)
