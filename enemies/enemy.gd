@@ -45,7 +45,7 @@ func _ready() -> void:
 	super()
 	if Engine.is_editor_hint(): return
 	# Placement (position/rotation) is done by the editor snap; our "up" follows the rotation.
-	surface_n = _snap_axis(Vector2.UP.rotated(rotation))
+	surface_n = snap_axis(Vector2.UP.rotated(rotation))
 	_start_n = surface_n
 	_enter_wait()
 
@@ -224,7 +224,3 @@ func _player() -> Node2D:
 func _ray(from: Vector2, to: Vector2) -> Dictionary:
 	var query := PhysicsRayQueryParameters2D.create(from, to, 1, [get_rid()])
 	return get_world_2d().direct_space_state.intersect_ray(query)
-
-static func _snap_axis(v: Vector2) -> Vector2:
-	if absf(v.x) > absf(v.y): return Vector2(signf(v.x), 0.0)
-	return Vector2(0.0, signf(v.y))

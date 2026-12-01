@@ -188,7 +188,7 @@ func _editor_snap() -> void:
 	if nodes.is_empty(): return
 	var tm := nodes[0] as TileMapLayer
 	var up := Vector2.UP.rotated(rotation)
-	var n := Vector2(signf(up.x), 0.0) if absf(up.x) > absf(up.y) else Vector2(0.0, signf(up.y))
+	var n := snap_axis(up)
 	var step := Vector2i(n)
 	var cell := tm.local_to_map(tm.to_local(global_position))
 	var found := false
@@ -214,6 +214,12 @@ func _editor_snap() -> void:
 	else: pos.y = face.y + n.y * (half + 0.1)
 	rotation = n.angle() + PI / 2.0
 	global_position = pos
+
+## `v` snapped to the closest of up/down/left/right (zero -> up).
+static func snap_axis(v: Vector2) -> Vector2:
+	if v == Vector2.ZERO: return Vector2.UP
+	if absf(v.x) > absf(v.y): return Vector2(signf(v.x), 0.0)
+	return Vector2(0.0, signf(v.y))
 
 ## Restore the state from level start (called on player respawn).
 func reset() -> void:

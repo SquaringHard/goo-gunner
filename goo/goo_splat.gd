@@ -29,7 +29,7 @@ func _ready() -> void:
 ## Goo the face of the block at `point` hit by a shot travelling along `shot_dir`.
 ## Returns the new splat, or null if that face is already gooed.
 static func spawn(parent: Node, surface: Object, point: Vector2, surface_normal: Vector2, shot_dir: Vector2) -> GooSplat:
-	var n := _snap_to_axis(surface_normal)
+	var n := GooBody.snap_axis(surface_normal)
 	var center: Vector2
 	var clip_left := false    # in the splat's own frame (+x = along the face)
 	var clip_right := false
@@ -120,8 +120,3 @@ static func _exposed_face(tm: TileMapLayer, cell: Vector2i, point: Vector2, shot
 			best_score = dist_to_face
 			best = face
 	return best
-
-static func _snap_to_axis(n: Vector2) -> Vector2:
-	if n == Vector2.ZERO: return Vector2.UP
-	if absf(n.x) > absf(n.y): return Vector2(signf(n.x), 0.0)
-	return Vector2(0.0, signf(n.y))
