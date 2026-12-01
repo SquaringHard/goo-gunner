@@ -8,6 +8,3 @@ const GROUP := &"wife"
 func _ready() -> void:
 	super()
 	add_to_group(GROUP)
-
-func can_be_grabbed() -> bool:
-	return true
