@@ -1,6 +1,7 @@
 extends Node2D
 ## Tracks which level the player is in.
-## - Camera: centered on the level the player is currently in (slides when it changes).
+## - Camera: centered on the level the player is in (slides when it changes). Switches to
+##   the next level as soon as the player touches it.
 ## - Checkpoint: the Spawn of the furthest level reached (levels ordered as children of
 ##   "Levels"). On respawn only that level is reset.
 
@@ -33,7 +34,7 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Node2D
 	if player == null: return
-	var i := _level_at(player.global_position)
+	var i := _level_for(GooBody.box_rect(player.get_node("CollisionBox")), player.global_position)
 	if i == -1: return
 	if i != _view:
 		var first := _view == -1
@@ -53,6 +54,14 @@ func flash() -> void:
 ## Called by the player on respawn: reset the checkpoint level.
 func reset_checkpoint_level() -> void:
 	if _checkpoint >= 0: levels[_checkpoint].reset()
+
+## Which level the camera should show: a later level as soon as the player touches it;
+## back to an earlier one only once they've completely left the current one.
+func _level_for(rect: Rect2, point: Vector2) -> int:
+	for i in range(levels.size() - 1, _view, -1):
+		if levels[i].bounds().intersects(rect): return i
+	if _view >= 0 and levels[_view].bounds().intersects(rect): return _view
+	return _level_at(point)
 
 func _level_at(point: Vector2) -> int:
 	for i in levels.size():
