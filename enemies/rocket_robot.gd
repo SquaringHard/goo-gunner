@@ -58,6 +58,7 @@ func _aim_process(delta: float) -> void:
 		_timer = rest_time
 
 func _fire(target: Vector2) -> void:
+	Sfx.play(&"rocket_fire", -4.0, 0.06)
 	var dir := global_position.direction_to(target)
 	var rocket := ROCKET_SCENE.instantiate()
 	rocket.velocity = dir * rocket_speed

@@ -12,6 +12,7 @@ func _ready() -> void:
 
 ## Called by the goo gun when a shot hits it.
 func goo_hit(_direction: Vector2) -> void:
+	if not broken: Sfx.play(&"window_break", -2.0, 0.04)
 	broken = true
 	$Sprite2D.texture = broken_texture
 	$CollisionShape2D.set_deferred("disabled", true)

@@ -43,6 +43,7 @@ func toggle_pause() -> void:
 func show_win() -> void:
 	if won: return
 	won = true
+	Sfx.play(&"win", -2.0, 0.0)
 	get_tree().paused = true
 	paused_overlay.visible = false
 	pause_button.visible = false

@@ -69,6 +69,7 @@ func _wait_process() -> void:
 	_v = 0.0
 	sprite.frame = FRAME_ACTIVE
 	hitbox.set_deferred("monitoring", true)
+	Sfx.play(&"robot_wake", -5.0, 0.06)
 
 func _chase_process(delta: float) -> void:
 	var player := _player()

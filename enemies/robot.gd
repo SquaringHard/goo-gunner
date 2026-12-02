@@ -22,6 +22,7 @@ func _die() -> void:
 	dead = true
 	hitbox.set_deferred("monitoring", false)
 	set_solid(true)   # dead robots are solid (for the player and other solid bodies)
+	Sfx.play(&"robot_die", -4.0, 0.06)
 	_on_die()
 
 ## Hook: just died (e.g. show the dead texture).
