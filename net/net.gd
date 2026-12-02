@@ -6,6 +6,10 @@ signal connected                 # both players are in
 signal disconnected(reason: String)
 
 const PORT := 7777
+const GAME_SCENE := "res://levels/main.tscn"
+
+## In an online race (set for both players when the host starts it).
+var racing := false
 
 func _ready() -> void:
 	multiplayer.peer_connected.connect(func(_id: int) -> void: connected.emit())
@@ -27,8 +31,18 @@ func join(ip: String) -> String:
 	multiplayer.multiplayer_peer = peer
 	return ""
 
+## Host only: start the race for both players.
+func start_race() -> void:
+	_start_race.rpc()
+
+@rpc("authority", "call_local", "reliable")
+func _start_race() -> void:
+	racing = true
+	get_tree().change_scene_to_file(GAME_SCENE)
+
 ## Disconnect (back to offline).
 func leave() -> void:
+	racing = false
 	multiplayer.multiplayer_peer = null
 
 func is_online() -> bool:

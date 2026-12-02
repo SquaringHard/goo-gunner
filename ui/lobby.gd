@@ -1,5 +1,5 @@
 extends Control
-## Multiplayer lobby: host, or join the host's IP.
+## Multiplayer lobby: host, or join the host's IP. Once connected the host starts the race.
 
 const MENU_SCENE := "res://ui/menu.tscn"
 
@@ -10,7 +10,8 @@ func _ready() -> void:
 	$Box/Host.pressed.connect(_on_host)
 	$Box/Join.pressed.connect(_on_join)
 	$Box/Back.pressed.connect(_on_back)
-	Net.connected.connect(func() -> void: _set_status("Connected!"))
+	$Box/Start.pressed.connect(Net.start_race)
+	Net.connected.connect(_on_connected)
 	Net.disconnected.connect(_on_disconnected)
 
 func _on_host() -> void:
@@ -23,12 +24,18 @@ func _on_join() -> void:
 	_set_status(err if err else "Joining...")
 	_lock(err == "")
 
+func _on_connected() -> void:
+	var hosting := multiplayer.is_server()
+	_set_status("Connected!" + (" Press Start." if hosting else " Waiting for the host to start..."))
+	$Box/Start.visible = hosting
+
 func _on_back() -> void:
 	Net.leave()
 	get_tree().change_scene_to_file(MENU_SCENE)
 
 func _on_disconnected(reason: String) -> void:
 	_set_status(reason)
+	$Box/Start.visible = false
 	_lock(false)
 
 ## While hosting/joining, Host/Join can't be pressed again.
