@@ -21,10 +21,20 @@ extends Node2D
 
 enum { OUT_CORNER, SIDE, IN_CORNER, FILL }
 
+var _cells_hash := 0
+
 func _ready() -> void:
+	queue_redraw()
+
+## In the editor, redraw whenever the painted cells change. (The tilemap's `changed`
+## signal isn't enough: erasing cells doesn't emit it.)
+func _process(_delta: float) -> void:
+	if not Engine.is_editor_hint(): return
 	var tm := get_parent() as TileMapLayer
-	if tm and not tm.changed.is_connected(queue_redraw):
-		tm.changed.connect(queue_redraw)
+	if tm == null: return
+	var h := tm.get_used_cells().hash()
+	if h == _cells_hash: return
+	_cells_hash = h
 	queue_redraw()
 
 func _draw() -> void:
