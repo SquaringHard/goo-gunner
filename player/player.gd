@@ -5,8 +5,11 @@ const SPEED := 150.0
 const JUMP_VELOCITY := -390.0
 
 # Goo gun propulsion (GDD values, in blocks)
-const PROPEL_SPEED := 30.0 * BLOCK      # added opposite to aim on each shot
+const PROPEL_SPEED := 12.0 * BLOCK      # added opposite to aim on each shot
 const PROPEL_DECEL := 20.0 * BLOCK      # px/s^2, bleeds horizontal speed above walk speed
+## Upward recoil multiplier per consecutive mid-air upward shot (prevents infinite
+## helicopter-spam while keeping full horizontal speed chaining). Resets on floor/goo.
+const AIR_UP_SCALES: Array[float] = [1.0, 0.45, 0.15, 0.0]
 const BOUNCE_FACTOR := 1.6              # v_new = v_old - 1.6 * v_ortho
 const BOUNCE_MIN_SPEED := 100.0         # px/s, slower impacts just stop (no endless micro-bounces)
 const GOO_GRACE := 0.2                  # sec after jumping/shooting off goo before it can grab you again
@@ -27,6 +30,7 @@ var spawn_point: Vector2
 ## True after a goo shot until the player settles on the floor at normal speed.
 ## Only propelled impacts bounce, so normal jumping/landing feels the same as before.
 var propelled := false
+var _air_up_shots := 0
 var _goo_grace := 0.0
 ## Goo we were touching after last frame's move (reused this frame instead of querying again).
 var _goo: GooSplat = null
@@ -82,6 +86,7 @@ func _physics_process(delta: float) -> void:
 
 	var bounced := _move_with_bounce()
 	_push_bodies(dir, delta)
+	if is_on_floor(): _air_up_shots = 0
 	if propelled and not bounced and is_on_floor() and absf(velocity.x) <= SPEED:
 		propelled = false
 	_animate(delta, dir)
@@ -122,6 +127,7 @@ func _move_with_bounce() -> bool:
 		# Goo catches you instead of bouncing (momentum is killed next frame).
 		velocity = Vector2.ZERO
 		propelled = false
+		_air_up_shots = 0
 		return false
 	if not propelled: return false
 
@@ -142,6 +148,7 @@ func _move_with_bounce() -> bool:
 func _stuck_process(goo: GooSplat) -> void:
 	velocity = Vector2.ZERO
 	propelled = false
+	_air_up_shots = 0
 	if Input.is_action_just_pressed("jump"):
 		var n := goo.normal
 		# Floor: jump up. Wall: jump up and away. Ceiling: drop down.
@@ -155,7 +162,12 @@ func _touching_goo() -> GooSplat:
 	return GooSplat.find_touching(self, collision_box)
 
 func _on_goo_fired(direction: Vector2, _hit_pos: Vector2, _hit_normal: Vector2, _collider: Object) -> void:
-	velocity -= direction * PROPEL_SPEED
+	var impulse := -direction * PROPEL_SPEED
+	if impulse.y < -10.0:
+		var up_scale := AIR_UP_SCALES[mini(_air_up_shots, AIR_UP_SCALES.size() - 1)]
+		impulse.y *= up_scale
+		_air_up_shots += 1
+	velocity += impulse
 	propelled = true
 	_goo_grace = GOO_GRACE
 
@@ -211,6 +223,7 @@ func _flash() -> void:
 func respawn() -> void:
 	dead = false
 	propelled = false
+	_air_up_shots = 0
 	_goo_grace = 0.0
 	_goo = null
 	if carried: carried.reset()   # carried from another level: back to its own start

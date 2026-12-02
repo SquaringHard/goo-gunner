@@ -5,7 +5,7 @@ extends Node2D
 ## Emitted on every shot. `collider` is null if nothing was hit.
 signal fired(direction: Vector2, hit_position: Vector2, hit_normal: Vector2, collider: Object)
 
-const COOLDOWN := 0.125          # sec, max 8 shots/sec
+const COOLDOWN := 0.35          # sec, max 8 shots/sec
 ## Solid level pieces in this group never get goo splats (e.g. doors that move).
 const NO_GOO_GROUP := &"no_goo"
 const MAX_RANGE := 10000.0       # px, "infinite" range
