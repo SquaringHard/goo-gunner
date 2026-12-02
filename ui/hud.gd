@@ -11,6 +11,7 @@ extends CanvasLayer
 @onready var win_label: Label = $WinOverlay/Label
 @onready var countdown_label: Label = $Countdown
 
+const MENU_SCENE := "res://ui/menu.tscn"
 const COUNTDOWN := 3.0   # sec
 const GO_SHOWN := 0.6    # sec "GO!" stays up
 
@@ -18,6 +19,7 @@ const GO_SHOWN := 0.6    # sec "GO!" stays up
 var time := 0.0
 var won := false
 var _countdown := -INF   # sec left of the start countdown (online race)
+var _online := false     # this run is an online race (stays true if the opponent leaves)
 
 func _ready() -> void:
 	add_to_group(&"hud")
@@ -26,7 +28,9 @@ func _ready() -> void:
 	paused_overlay.visible = false
 	win_overlay.visible = false
 	countdown_label.visible = false
-	if Net.racing:
+	_online = Net.racing
+	if _online:
+		Net.opponent_finished.connect(_on_opponent_finished)
 		pause_button.visible = false
 		_countdown = COUNTDOWN
 		get_tree().paused = true
@@ -48,7 +52,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if won:
 		if event.is_action_pressed("restart"):
 			get_tree().paused = false
-			get_tree().reload_current_scene()
+			if _online:
+				Net.leave()
+				get_tree().change_scene_to_file(MENU_SCENE)
+			else: get_tree().reload_current_scene()
 		return
 	if event.is_action_pressed("pause"):
 		toggle_pause()
@@ -66,8 +73,21 @@ func show_win() -> void:
 	get_tree().paused = true
 	paused_overlay.visible = false
 	pause_button.visible = false
-	win_label.text = "You escaped!\n\nTime: %s\n\nPress R to play again" % format_time(time)
 	win_overlay.visible = true
+	if _online:
+		Net.finish(time)
+		_show_race_result()
+	else: win_label.text = "You escaped!\n\nTime: %s\n\nPress R to play again" % format_time(time)
+
+## Online race result: first to finish wins (each player's own timer, started together).
+func _show_race_result() -> void:
+	var opp := Net.opponent_time
+	var first := opp < 0.0 or time <= opp
+	var opp_text := format_time(opp) if opp >= 0.0 else "still racing..."
+	win_label.text = "%s\n\nYou: %s\nOpponent: %s\n\nPress R to go back" % ["You win!" if first else "You lose!", format_time(time), opp_text]
+
+func _on_opponent_finished() -> void:
+	if won: _show_race_result()
 
 func is_mouse_on_ui() -> bool:
 	return pause_button.visible and pause_button.get_global_rect().has_point(pause_button.get_global_mouse_position())

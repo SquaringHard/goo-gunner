@@ -4,6 +4,7 @@ extends Node
 
 signal connected                 # both players are in
 signal disconnected(reason: String)
+signal opponent_finished          # opponent_time is now set
 
 const PORT := 7777
 const GAME_SCENE := "res://levels/main.tscn"
@@ -15,6 +16,9 @@ const GHOST_SNAP := 200.0       # px, farther than this: jump there (e.g. respaw
 
 ## In an online race (set for both players when the host starts it).
 var racing := false
+
+## The opponent's finish time this race (sec), or -1 while they're still racing.
+var opponent_time := -1.0
 
 var _send_left := 0.0
 ## The opponent, drawn in our world (no collision); created on the first update.
@@ -86,7 +90,17 @@ func start_race() -> void:
 @rpc("authority", "call_local", "reliable")
 func _start_race() -> void:
 	racing = true
+	opponent_time = -1.0
 	get_tree().change_scene_to_file(GAME_SCENE)
+
+## We reached the end in `time` sec: tell the opponent.
+func finish(time: float) -> void:
+	if is_online(): _finished.rpc(time)
+
+@rpc("any_peer", "reliable")
+func _finished(time: float) -> void:
+	opponent_time = time
+	opponent_finished.emit()
 
 ## Disconnect (back to offline).
 func leave() -> void:
