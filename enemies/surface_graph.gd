@@ -189,7 +189,7 @@ func _add_loop(tm: TileMapLayer, chain: Array, half: Vector2) -> void:
 		else: runs[-1].k1 = b
 
 	var lp := Loop.new()
-	var h := half.y + 0.5   # keep a hair off the surface
+	var h := half.y + 0.1   # keep a hair off the surface (same as the editor snap)
 	var w := half.x
 	var count := runs.size()
 	for i in count:

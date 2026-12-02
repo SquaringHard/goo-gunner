@@ -3,8 +3,8 @@ class_name GooBody
 extends CharacterBody2D
 ## Base for entities the goo gun can hit (robots, boxes).
 ## A goo hit instantly moves the body along the shot (a shape cast of its own
-## collision shape) until it hits the level; then it is glued (pinned) in place:
-## no moving, no gravity. Entities never collide with each other.
+## collision shape) until it hits something. Stopped by the level: glued (pinned) in
+## place, no moving, no gravity. Stopped by another solid body: stays loose.
 ## Needs a child CollisionShape2D named "CollisionBox". Optional child "Platform"
 ## (StaticBody2D on physics layer 7 "solid_entity") makes us solid for the player
 ## (stand on it, bump into its sides/bottom) while `solid`. Solid bodies also collide
@@ -30,7 +30,6 @@ var _start_layer: int
 ## Whether we're solid for the player (when not carried).
 @export var solid := false
 var _start_solid := false
-var _snapping := false
 var _player_body: PhysicsBody2D
 ## The player is (partly) inside us, e.g. we were dropped/pushed/fell onto them: we're
 ## not solid for them until they're out, so they don't get shoved or trapped.
@@ -99,17 +98,8 @@ func goo_hit(direction: Vector2) -> void:
 		break
 	# Glued only to the level: stopped by another body's Platform -> stays loose (falls).
 	pinned = not (stopped_by is Node and (stopped_by as Node).get_parent() is GooBody)
-	_on_goo_hit()
-	# Platform on right now, at our new spot (not deferred / next frame), so bodies swept
-	# after us in the same shot stop against it.
-	if _platform_shape:
-		_platform_shape.disabled = not _blocks_player()
-		var platform := _platform_shape.get_parent() as StaticBody2D
-		PhysicsServer2D.body_set_state(platform.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, platform.global_transform)
-
-## Hook for subclasses (e.g. robots die).
-func _on_goo_hit() -> void:
-	pass
+	# Right away, so bodies swept after us in the same shot stop against us.
+	_update_platform(true)
 
 ## Try sliding sideways (along the hit surface) by up to CORNER_TOLERANCE px so
 ## we can keep moving along `dir`. Smallest nudge wins. Returns true if nudged.
@@ -180,18 +170,24 @@ func set_solid(on: bool) -> void:
 func _blocks_player() -> bool:
 	return solid and carrier == null
 
-func _update_platform() -> void:
+## `now`: apply immediately (incl. the Platform's physics position) instead of next
+## frame; only safe outside physics callbacks.
+func _update_platform(now := false) -> void:
 	set_collision_mask_value(SOLID_ENTITY_LAYER, solid)
 	if _platform_shape == null: return
 	var on := _blocks_player()
+	var platform := _platform_shape.get_parent() as StaticBody2D
 	if on:
 		# Keep the solid box upright whatever our rotation, covering our box as it is on screen.
-		var platform := _platform_shape.get_parent() as Node2D
 		platform.global_rotation = 0.0
 		var shape := RectangleShape2D.new()
 		shape.size = world_rect().size
 		_platform_shape.shape = shape
-	_platform_shape.set_deferred("disabled", not on)
+	if not now:
+		_platform_shape.set_deferred("disabled", not on)
+		return
+	_platform_shape.disabled = not on
+	PhysicsServer2D.body_set_state(platform.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, platform.global_transform)
 
 ## Let the player pass through us while they're inside us (see _passing_player).
 func _update_player_pass() -> void:
@@ -226,21 +222,22 @@ func _follow_carrier() -> void:
 
 # ---------------------------------------------------------------- editor snap
 
+static var _snapping := false
+
 ## Override to return true for bodies that sit on a surface (robots): in the editor they
 ## snap live onto the surface under their feet while dragged/rotated.
 func _snaps_in_editor() -> bool:
 	return false
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSFORM_CHANGED and Engine.is_editor_hint() and not _snapping:
-		_snapping = true
+	if what == NOTIFICATION_TRANSFORM_CHANGED and Engine.is_editor_hint():
 		snap_to_surface(self, (collision_box.shape as RectangleShape2D).size.y * 0.5)
-		_snapping = false
 
 ## Editor live snap (also used by door buttons): put `node`'s feet (`half` px below its
 ## center, along its -up) on the nearest tile surface below it, and square up its
 ## rotation to that surface. Read straight from the tilemap cells (no physics in the editor).
 static func snap_to_surface(node: Node2D, half: float) -> void:
+	if _snapping: return   # our own move below re-triggers the transform notification
 	var root := node.get_tree().edited_scene_root if node.get_tree() else null
 	if root == null or not root.is_ancestor_of(node): return
 	var nodes := root.find_children("*", "TileMapLayer", true, false)
@@ -269,8 +266,10 @@ static func snap_to_surface(node: Node2D, half: float) -> void:
 	var pos := node.global_position
 	if n.x != 0.0: pos.x = face.x + n.x * (half + 0.1)
 	else: pos.y = face.y + n.y * (half + 0.1)
+	_snapping = true
 	node.rotation = n.angle() + PI / 2.0
 	node.global_position = pos
+	_snapping = false
 
 ## `v` snapped to the closest of up/down/left/right (zero -> up).
 static func snap_axis(v: Vector2) -> Vector2:

@@ -61,6 +61,7 @@ func _fire(dir: Vector2) -> void:
 		exclude.append(e_hit.rid)
 		if e_hit.collider.has_method("goo_hit"):
 			bodies.append(e_hit.collider)
+	bodies.reverse()   # farthest first, so nearer bodies stop against it
 	for body in bodies:
 		body.goo_hit(dir)
 

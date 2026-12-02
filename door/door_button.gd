@@ -16,8 +16,6 @@ extends StaticBody2D
 const DOT := 3.0
 const DOT_GAP := 8.0
 
-var _snapping := false
-
 @onready var sprite: Sprite2D = $Sprite2D
 
 func _ready() -> void:
@@ -29,10 +27,8 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_TRANSFORM_CHANGED: return
 	queue_redraw()
-	if Engine.is_editor_hint() and not _snapping:
-		_snapping = true
+	if Engine.is_editor_hint():
 		GooBody.snap_to_surface(self, ($CollisionShape2D.shape as RectangleShape2D).size.y * 0.5)
-		_snapping = false
 
 func press() -> void:
 	var d := _door()

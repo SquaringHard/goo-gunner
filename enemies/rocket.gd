@@ -3,43 +3,59 @@ extends Area2D
 
 const LIFETIME := 6.0
 const GROUP := &"rocket"
-const EXPLOSION_TIME := 0.25
+const EXPLOSION_FRAME_TIME := 0.05   # sec per frame of explosion.png (8-frame strip)
 
 var velocity := Vector2.ZERO
 var _age := 0.0
 var _exploded := false
 
+@onready var _shape: Shape2D = $CollisionShape2D.shape
+
 func _ready() -> void:
 	add_to_group(GROUP)
-	area_entered.connect(_on_area_entered)
-	body_entered.connect(_on_body_entered)
 
 func _physics_process(delta: float) -> void:
 	if _exploded:
 		return
-	position += velocity * delta
+	# Sweep this frame's whole path (a fast rocket would otherwise skip over the player).
+	var motion := velocity * delta
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = _shape
+	query.transform = global_transform
+	query.motion = motion
+	query.collision_mask = collision_mask
+	query.collide_with_areas = true
+	var space := get_world_2d().direct_space_state
+	var hit_at: float = space.cast_motion(query)[1]
+	if hit_at < 1.0:
+		global_position += motion * hit_at
+		query.transform = global_transform
+		query.motion = Vector2.ZERO
+		for hit in space.intersect_shape(query, 4):
+			_hit(hit.collider)
+		_explode()
+		return
+	position += motion
 	_age += delta
 	if _age > LIFETIME:
 		queue_free()
 
-func _on_area_entered(area: Area2D) -> void:
-	var target := area.get_parent()
-	if target.has_method("die"):
+## Something in our path: kill it if it can die (the player's hurtbox).
+func _hit(what: Object) -> void:
+	var target := (what as Node).get_parent() if what is Area2D else null
+	if target and target.has_method("die"):
 		target.die()
-	_explode()
-
-func _on_body_entered(_body: Node) -> void:
-	_explode()
 
 func _explode() -> void:
 	if _exploded:
 		return
 	_exploded = true
-	set_deferred("monitoring", false)
 	$Sprite2D.visible = false
 	var boom := $Explosion as Sprite2D
 	boom.visible = true
 	boom.global_rotation = 0.0
 	var tween := create_tween()
-	tween.tween_property(boom, "modulate:a", 0.0, EXPLOSION_TIME)
+	for f in boom.hframes:
+		tween.tween_callback(boom.set_frame.bind(f))
+		tween.tween_interval(EXPLOSION_FRAME_TIME)
 	tween.tween_callback(queue_free)

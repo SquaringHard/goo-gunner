@@ -4,8 +4,8 @@ extends Robot
 ## floor/wall/ceiling (rotate it in the editor like the running robot; it snaps onto the
 ## surface under its feet).
 ## IDLE:   player not in sight (out of `detect_range` or line of sight blocked).
-## AIMING: player in sight; after `rest_time` it fires a rocket straight at the player,
-##         then rests `rest_time` again before the next one, as long as it sees him.
+## AIMING: player in sight; fires a rocket straight at the player right away, then
+##         every `rest_time` as long as it sees him.
 ## DEAD:   shot by goo: glued, harmless, solid, grabbable; falls when dropped.
 ## Touching it while alive kills the player. While aiming, a red line of sight (Sight)
 ## points at the player.
@@ -50,7 +50,7 @@ func _aim_process(delta: float) -> void:
 		return
 	if mode == Mode.IDLE:
 		_set_mode(Mode.AIMING)
-		_timer = rest_time
+		_timer = 0.0   # fire right away
 	sight.points = [Vector2.ZERO, to_local(player.global_position)]
 	_timer -= delta
 	if _timer <= 0.0:
@@ -68,9 +68,7 @@ func _fire(target: Vector2) -> void:
 func _set_mode(m: Mode) -> void:
 	mode = m
 	sight.visible = m == Mode.AIMING
-	match m:
-		Mode.IDLE: sprite.frame = FRAME_IDLE
-		Mode.AIMING: sprite.frame = FRAME_AIMING
+	sprite.frame = FRAME_AIMING if m == Mode.AIMING else FRAME_IDLE
 
 func _on_die() -> void:
 	sight.visible = false

@@ -17,13 +17,14 @@ enum Mode { WAIT, CHASE }
 
 const SETTLE_MAX := 16.0    # px, less contact than this (half a block) -> slide onto the block
 const SETTLE_TIME := 0.08   # sec, that slide
+# Frames of the sprite sheet (robot1.png).
+const FRAME_WAIT := 0
+const FRAME_ACTIVE := 1
+const FRAME_DEAD := 2
 
 @export var speed := 225.0                  ## px/s while chasing
 @export var accel := 1200.0                 ## px/s², how fast it speeds up / slows down / turns around
 @export var detect_range := 140.0           ## px, wake-up distance
-@export var wait_texture: Texture2D = preload("res://enemies/robot1_idle.png")
-@export var active_texture: Texture2D = preload("res://enemies/robot1_active.png")
-@export var dead_texture: Texture2D = preload("res://enemies/robot1_dead.png")
 
 var mode := Mode.WAIT
 ## Outward normal of the surface we're on (our "up").
@@ -59,14 +60,14 @@ func _enter_wait() -> void:
 	mode = Mode.WAIT
 	_v = 0.0
 	hitbox.set_deferred("monitoring", false)
-	sprite.texture = wait_texture
+	sprite.frame = FRAME_WAIT
 
 func _wait_process() -> void:
 	var player := _player()
 	if player == null or player.get("dead") or not _sees(player, detect_range): return
 	mode = Mode.CHASE
 	_v = 0.0
-	sprite.texture = active_texture
+	sprite.frame = FRAME_ACTIVE
 	hitbox.set_deferred("monitoring", true)
 
 func _chase_process(delta: float) -> void:
@@ -124,7 +125,7 @@ func goo_hit(direction: Vector2) -> void:
 	_settle(direction)
 
 func _on_die() -> void:
-	sprite.texture = dead_texture
+	sprite.frame = FRAME_DEAD
 	# Square up (it may have died mid-way round a corner) and get out of any block.
 	rotation = snappedf(rotation, PI / 2.0)
 	_unstick()
@@ -178,7 +179,6 @@ func _on_touch_goo() -> void:
 		return
 	_die()
 	pinned = true
-	set_solid(true)
 	_settle(-surface_n)
 
 func reset() -> void:
