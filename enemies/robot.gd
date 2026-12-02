@@ -4,7 +4,7 @@ extends GooBody
 ## What all robots share.
 ## Alive: touching its Hitbox kills the player (while the Hitbox is monitoring).
 ## Shot by goo: dead -> harmless, glued, solid for the player, grabbable;
-## falls normally when dropped. Snaps onto the surface under its feet in the editor.
+## falls normally when dropped.
 ## Needs children Sprite2D and Hitbox (Area2D, area_entered -> _on_hitbox_area_entered).
 
 var dead := false
@@ -21,22 +21,17 @@ func _die() -> void:
 	if dead: return
 	dead = true
 	hitbox.set_deferred("monitoring", false)
+	set_solid(true)   # dead robots are solid (for the player and other solid bodies)
 	_on_die()
 
 ## Hook: just died (e.g. show the dead texture).
 func _on_die() -> void:
 	pass
 
-func _on_goo_hit() -> void:
-	set_solid(true)   # dead robots are solid for the player
-
 func _on_hitbox_area_entered(area: Area2D) -> void:
 	if dead: return
 	var target := area.get_parent()
 	if target.has_method("die"): target.die()
-
-func _snaps_in_editor() -> bool:
-	return true
 
 ## Only dead robots can be picked up.
 func can_be_grabbed() -> bool:

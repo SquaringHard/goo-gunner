@@ -42,7 +42,7 @@ var _passing_player := false
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
-		if _snaps_in_editor(): set_notify_transform(true)
+		set_notify_transform(true)
 		return
 	_start_position = global_position
 	_start_rotation = rotation
@@ -84,6 +84,7 @@ func goo_hit(direction: Vector2) -> void:
 	# merged tile collision).
 	var travelled := 0.0
 	var corrections := 0
+	var stopped_by: Object = null
 	while travelled < PIN_MAX_DISTANCE:
 		var step := minf(PIN_STEP, PIN_MAX_DISTANCE - travelled)
 		var col := move_and_collide(dir * step)
@@ -94,9 +95,17 @@ func goo_hit(direction: Vector2) -> void:
 		if corrections < 8 and _corner_correct(dir, col.get_normal()):
 			corrections += 1
 			continue
+		stopped_by = col.get_collider()
 		break
-	pinned = true
+	# Glued only to the level: stopped by another body's Platform -> stays loose (falls).
+	pinned = not (stopped_by is Node and (stopped_by as Node).get_parent() is GooBody)
 	_on_goo_hit()
+	# Platform on right now, at our new spot (not deferred / next frame), so bodies swept
+	# after us in the same shot stop against it.
+	if _platform_shape:
+		_platform_shape.disabled = not _blocks_player()
+		var platform := _platform_shape.get_parent() as StaticBody2D
+		PhysicsServer2D.body_set_state(platform.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, platform.global_transform)
 
 ## Hook for subclasses (e.g. robots die).
 func _on_goo_hit() -> void:
@@ -208,11 +217,6 @@ func _follow_carrier() -> void:
 
 # ---------------------------------------------------------------- editor snap
 
-## Override to return true for bodies that sit on a surface (robots): in the editor they
-## snap live onto the surface under their feet while dragged/rotated.
-func _snaps_in_editor() -> bool:
-	return false
-
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED and Engine.is_editor_hint() and not _snapping:
 		_snapping = true
@@ -220,7 +224,8 @@ func _notification(what: int) -> void:
 		_snapping = false
 
 ## Editor live snap: put our feet on the nearest tile surface below us (along -up),
-## read straight from the tilemap cells (no physics in the editor).
+## centered on that block (same grid as the blocks). Read straight from the tilemap
+## cells (no physics in the editor).
 func _editor_snap() -> void:
 	var root := get_tree().edited_scene_root if get_tree() else null
 	if root == null or not root.is_ancestor_of(self): return
@@ -249,11 +254,8 @@ func _editor_snap() -> void:
 	if not found: return
 	var face := tm.to_global(tm.map_to_local(cell) + Vector2(n) * Vector2(tm.tile_set.tile_size) * 0.5)
 	var half := (($CollisionBox as CollisionShape2D).shape as RectangleShape2D).size.y * 0.5
-	var pos := global_position
-	if n.x != 0.0: pos.x = face.x + n.x * (half + 0.1)
-	else: pos.y = face.y + n.y * (half + 0.1)
 	rotation = n.angle() + PI / 2.0
-	global_position = pos
+	global_position = face + n * (half + 0.1)   # centered on that block, feet on its face
 
 ## `v` snapped to the closest of up/down/left/right (zero -> up).
 static func snap_axis(v: Vector2) -> Vector2:
