@@ -7,6 +7,7 @@ signal disconnected(reason: String)
 signal opponent_finished          # opponent_time is now set
 
 const PORT := 7777
+const JOIN_TIMEOUT := 5000   # ms, give up joining when nobody answers
 const GAME_SCENE := "res://levels/main.tscn"
 
 const GHOST_SEND_TIME := 0.05   # sec between our player's state updates to the opponent
@@ -19,6 +20,8 @@ var racing := false
 
 ## The opponent's finish time this race (sec), or -1 while they're still racing.
 var opponent_time := -1.0
+## The opponent disconnected during this race.
+var opponent_left := false
 
 var _send_left := 0.0
 ## The opponent, drawn in our world (no collision); created on the first update.
@@ -42,6 +45,7 @@ func host() -> String:
 func join(ip: String) -> String:
 	var peer := ENetMultiplayerPeer.new()
 	if peer.create_client(ip, PORT) != OK: return "Couldn't join %s" % ip
+	peer.get_peer(1).set_timeout(0, JOIN_TIMEOUT, JOIN_TIMEOUT)
 	multiplayer.multiplayer_peer = peer
 	return ""
 
@@ -91,6 +95,7 @@ func start_race() -> void:
 func _start_race() -> void:
 	racing = true
 	opponent_time = -1.0
+	opponent_left = false
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 ## We reached the end in `time` sec: tell the opponent.
@@ -111,5 +116,7 @@ func is_online() -> bool:
 	return multiplayer.multiplayer_peer != null and not multiplayer.multiplayer_peer is OfflineMultiplayerPeer
 
 func _drop(reason: String) -> void:
+	if racing: opponent_left = true
+	if is_instance_valid(_ghost): _ghost.queue_free()
 	leave.call_deferred()   # not inside the peer's own signal (crashes Godot)
 	disconnected.emit(reason)

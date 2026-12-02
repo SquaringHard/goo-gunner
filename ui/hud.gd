@@ -10,16 +10,19 @@ extends CanvasLayer
 @onready var win_overlay: Control = $WinOverlay
 @onready var win_label: Label = $WinOverlay/Label
 @onready var countdown_label: Label = $Countdown
+@onready var notice_label: Label = $Notice
 
 const MENU_SCENE := "res://ui/menu.tscn"
 const COUNTDOWN := 3.0   # sec
 const GO_SHOWN := 0.6    # sec "GO!" stays up
+const NOTICE_TIME := 3.0 # sec a notice (e.g. "Opponent left") stays up
 
 ## Seconds played this run (not counting pause).
 var time := 0.0
 var won := false
 var _countdown := -INF   # sec left of the start countdown (online race)
 var _online := false     # this run is an online race (stays true if the opponent leaves)
+var _notice_left := 0.0
 
 func _ready() -> void:
 	add_to_group(&"hud")
@@ -28,15 +31,19 @@ func _ready() -> void:
 	paused_overlay.visible = false
 	win_overlay.visible = false
 	countdown_label.visible = false
+	notice_label.visible = false
 	_online = Net.racing
 	if _online:
 		Net.opponent_finished.connect(_on_opponent_finished)
+		Net.disconnected.connect(_on_disconnected)
 		pause_button.visible = false
 		_countdown = COUNTDOWN
 		get_tree().paused = true
 
 func _process(delta: float) -> void:
 	_update_countdown(delta)
+	_notice_left -= delta
+	notice_label.visible = _notice_left > 0.0
 	if not get_tree().paused: time += delta
 	timer_label.text = format_time(time)
 
@@ -83,10 +90,16 @@ func show_win() -> void:
 func _show_race_result() -> void:
 	var opp := Net.opponent_time
 	var first := opp < 0.0 or time <= opp
-	var opp_text := format_time(opp) if opp >= 0.0 else "still racing..."
+	var opp_text := format_time(opp) if opp >= 0.0 else ("left the race" if Net.opponent_left else "still racing...")
 	win_label.text = "%s\n\nYou: %s\nOpponent: %s\n\nPress R to go back" % ["You win!" if first else "You lose!", format_time(time), opp_text]
 
 func _on_opponent_finished() -> void:
+	if won: _show_race_result()
+
+## Opponent gone mid-race: say so; keep playing alone.
+func _on_disconnected(reason: String) -> void:
+	notice_label.text = reason
+	_notice_left = NOTICE_TIME
 	if won: _show_race_result()
 
 func is_mouse_on_ui() -> bool:
