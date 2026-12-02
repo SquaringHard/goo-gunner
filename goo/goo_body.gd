@@ -7,8 +7,10 @@ extends CharacterBody2D
 ## no moving, no gravity. Entities never collide with each other.
 ## Needs a child CollisionShape2D named "CollisionBox". Optional child "Platform"
 ## (StaticBody2D on physics layer 7 "solid_entity") makes us solid for the player
-## (stand on it, bump into its sides/bottom) while `solid`.
+## (stand on it, bump into its sides/bottom) while `solid`. Solid bodies also collide
+## with each other's Platform (e.g. boxes and dead robots stack and block each other).
 
+const SOLID_ENTITY_LAYER := 7   # layer number of the "solid_entity" Platforms
 const ENTITY_LAYER := 8          # physics layer 4 "enemy" (goo-hittable entities)
 const PIN_MAX_DISTANCE := 4000.0   # px, how far a goo hit can push a body
 const PIN_STEP := 8.0              # px, sweep step (long sweeps can tunnel into merged tile collision)
@@ -46,6 +48,7 @@ func _ready() -> void:
 	_start_rotation = rotation
 	_start_layer = collision_layer
 	_start_solid = solid
+	if _platform_shape: add_collision_exception_with(_platform_shape.get_parent())  # not our own
 	_update_platform()
 	add_to_group(RESET_GROUP)
 
@@ -169,6 +172,7 @@ func _blocks_player() -> bool:
 	return solid and carrier == null
 
 func _update_platform() -> void:
+	set_collision_mask_value(SOLID_ENTITY_LAYER, solid)
 	if _platform_shape == null: return
 	var on := _blocks_player()
 	if on:
