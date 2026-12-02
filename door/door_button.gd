@@ -2,7 +2,8 @@
 extends StaticBody2D
 ## Wall button that opens `door`. Pressed by touching it or shooting it with goo.
 ## Lit while the door is open. A dotted line connects it to its door (GDD).
-## Rotate it so its top faces out of the wall.
+## In the editor it sticks live onto the surface under its bottom, like robots: rotate it
+## so its top faces out of the wall.
 
 @export var door: NodePath:
 	set(v):
@@ -15,6 +16,8 @@ extends StaticBody2D
 const DOT := 3.0
 const DOT_GAP := 8.0
 
+var _snapping := false
+
 @onready var sprite: Sprite2D = $Sprite2D
 
 func _ready() -> void:
@@ -24,8 +27,12 @@ func _ready() -> void:
 	$PressArea.body_entered.connect(func(_b: Node) -> void: press())
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSFORM_CHANGED:
-		queue_redraw()
+	if what != NOTIFICATION_TRANSFORM_CHANGED: return
+	queue_redraw()
+	if Engine.is_editor_hint() and not _snapping:
+		_snapping = true
+		GooBody.snap_to_surface(self, ($CollisionShape2D.shape as RectangleShape2D).size.y * 0.5)
+		_snapping = false
 
 func press() -> void:
 	var d := _door()

@@ -206,14 +206,23 @@ func _update_player_pass() -> void:
 	if inside: _player_body.add_collision_exception_with(platform)
 	else: _player_body.remove_collision_exception_with(platform)
 
-## Sit on top of the carrier's head; sweep up from its center so we never
-## end up inside a ceiling.
+## Sit centered on top of the carrier's head. Start with our bottom at the carrier's
+## center, pushed sideways out of any wall, then sweep up so a ceiling stops us.
 func _follow_carrier() -> void:
 	var carrier_box: CollisionShape2D = carrier.get_node("CollisionBox")
 	var carrier_half := (carrier_box.shape as RectangleShape2D).size.y * 0.5
-	var my_half := world_rect().size.y * 0.5
-	global_position = carrier_box.global_position - collision_box.position
-	move_and_collide(Vector2.UP * (carrier_half + my_half + 1.0))
+	var my_size := world_rect().size
+	var start := carrier_box.global_position - collision_box.position + Vector2.UP * my_size.y * 0.5
+	if not fits_at(start):
+		for d in range(1, int(my_size.x * 0.5) + 1):
+			if fits_at(start + Vector2(d, 0)):
+				start.x += d
+				break
+			if fits_at(start - Vector2(d, 0)):
+				start.x -= d
+				break
+	global_position = start
+	move_and_collide(Vector2.UP * (carrier_half + 1.0))
 
 # ---------------------------------------------------------------- editor snap
 
@@ -225,22 +234,21 @@ func _snaps_in_editor() -> bool:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED and Engine.is_editor_hint() and not _snapping:
 		_snapping = true
-		_editor_snap()
+		snap_to_surface(self, (collision_box.shape as RectangleShape2D).size.y * 0.5)
 		_snapping = false
 
-## Editor live snap: put our feet on the nearest tile surface below us (along -up),
-## centered on that block (same grid as the blocks). Read straight from the tilemap
-## cells (no physics in the editor).
-func _editor_snap() -> void:
-	var root := get_tree().edited_scene_root if get_tree() else null
-	if root == null or not root.is_ancestor_of(self): return
+## Editor live snap (also used by door buttons): put `node`'s feet (`half` px below its
+## center, along its -up) on the nearest tile surface below it, and square up its
+## rotation to that surface. Read straight from the tilemap cells (no physics in the editor).
+static func snap_to_surface(node: Node2D, half: float) -> void:
+	var root := node.get_tree().edited_scene_root if node.get_tree() else null
+	if root == null or not root.is_ancestor_of(node): return
 	var nodes := root.find_children("*", "TileMapLayer", true, false)
 	if nodes.is_empty(): return
 	var tm := nodes[0] as TileMapLayer
-	var up := Vector2.UP.rotated(rotation)
-	var n := snap_axis(up)
+	var n := snap_axis(Vector2.UP.rotated(node.rotation))
 	var step := Vector2i(n)
-	var cell := tm.local_to_map(tm.to_local(global_position))
+	var cell := tm.local_to_map(tm.to_local(node.global_position))
 	var found := false
 	if tm.get_cell_source_id(cell) != -1:
 		# Inside a block: walk out along up to the first free cell.
@@ -258,9 +266,11 @@ func _editor_snap() -> void:
 				break
 	if not found: return
 	var face := tm.to_global(tm.map_to_local(cell) + Vector2(n) * Vector2(tm.tile_set.tile_size) * 0.5)
-	var half := (($CollisionBox as CollisionShape2D).shape as RectangleShape2D).size.y * 0.5
-	rotation = n.angle() + PI / 2.0
-	global_position = face + n * (half + 0.1)   # centered on that block, feet on its face
+	var pos := node.global_position
+	if n.x != 0.0: pos.x = face.x + n.x * (half + 0.1)
+	else: pos.y = face.y + n.y * (half + 0.1)
+	node.rotation = n.angle() + PI / 2.0
+	node.global_position = pos
 
 ## `v` snapped to the closest of up/down/left/right (zero -> up).
 static func snap_axis(v: Vector2) -> Vector2:
