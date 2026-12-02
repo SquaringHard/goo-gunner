@@ -42,7 +42,7 @@ var _passing_player := false
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
-		set_notify_transform(true)
+		if _snaps_in_editor(): set_notify_transform(true)
 		return
 	_start_position = global_position
 	_start_rotation = rotation
@@ -216,6 +216,11 @@ func _follow_carrier() -> void:
 	move_and_collide(Vector2.UP * (carrier_half + my_half + 1.0))
 
 # ---------------------------------------------------------------- editor snap
+
+## Override to return true for bodies that sit on a surface (robots): in the editor they
+## snap live onto the surface under their feet while dragged/rotated.
+func _snaps_in_editor() -> bool:
+	return false
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED and Engine.is_editor_hint() and not _snapping:
