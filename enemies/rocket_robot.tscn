@@ -1,46 +1,46 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://d0xkq4y5n5tyr"]
 
-[ext_resource type="Script" path="res://enemies/rocket_robot.gd" id="1"]
-[ext_resource type="Texture2D" path="res://enemies/robot2.png" id="2"]
+[ext_resource type="Script" uid="uid://dsgbplon6b1gk" path="res://enemies/rocket_robot.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://ddreutjrvian3" path="res://enemies/robot2.png" id="2"]
 
 [sub_resource type="RectangleShape2D" id="Shape_collision"]
-size = Vector2(28, 28)
+size = Vector2(32, 32)
 
 [sub_resource type="RectangleShape2D" id="Shape_hitbox"]
 size = Vector2(24, 24)
 
-[node name="RocketRobot" type="CharacterBody2D"]
+[node name="RocketRobot" type="CharacterBody2D" unique_id=1549548435]
 collision_layer = 8
 script = ExtResource("1")
+rocket_speed = 5000.0
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1273155900]
 scale = Vector2(2, 2)
 texture = ExtResource("2")
 hframes = 3
 
-[node name="Sight" type="Line2D" parent="."]
+[node name="Sight" type="Line2D" parent="." unique_id=844242341]
 visible = false
-show_behind_parent = true
 width = 2.0
-default_color = Color(1, 0, 0, 1)
+default_color = Color(1, 0, 0, 0.5)
 
-[node name="CollisionBox" type="CollisionShape2D" parent="."]
+[node name="CollisionBox" type="CollisionShape2D" parent="." unique_id=1045528319]
 shape = SubResource("Shape_collision")
 
-[node name="Hitbox" type="Area2D" parent="."]
+[node name="Hitbox" type="Area2D" parent="." unique_id=1038237103]
 collision_layer = 0
 collision_mask = 2
 monitorable = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hitbox" unique_id=2038814243]
 shape = SubResource("Shape_hitbox")
 debug_color = Color(1, 0.2, 0.2, 0.35)
 
-[node name="Platform" type="StaticBody2D" parent="."]
+[node name="Platform" type="StaticBody2D" parent="." unique_id=29054158]
 collision_layer = 64
 collision_mask = 0
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Platform" unique_id=485000527]
 shape = SubResource("Shape_collision")
 disabled = true
 debug_color = Color(0.2, 1, 0.4, 0.35)

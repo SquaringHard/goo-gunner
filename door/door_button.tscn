@@ -1,31 +1,31 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://x8t215mninhc"]
 
-[ext_resource type="Script" path="res://door/door_button.gd" id="1"]
-[ext_resource type="Texture2D" path="res://door/button_off.png" id="2"]
+[ext_resource type="Script" uid="uid://b0jrw4s3j8cge" path="res://door/door_button.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://c58hwix8hpkw5" path="res://door/button_off.png" id="2"]
 
 [sub_resource type="RectangleShape2D" id="Shape_button"]
 size = Vector2(32, 32)
 
 [sub_resource type="RectangleShape2D" id="Shape_press"]
-size = Vector2(36, 36)
+size = Vector2(32, 32)
 
-[node name="DoorButton" type="StaticBody2D"]
+[node name="DoorButton" type="StaticBody2D" unique_id=1233021549]
 collision_layer = 8
 collision_mask = 0
 script = ExtResource("1")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1073044321]
 z_index = 1
 scale = Vector2(2, 2)
 texture = ExtResource("2")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1361900528]
 shape = SubResource("Shape_button")
 
-[node name="PressArea" type="Area2D" parent="."]
+[node name="PressArea" type="Area2D" parent="." unique_id=1336837083]
 collision_layer = 0
 collision_mask = 16
 monitorable = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="PressArea"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PressArea" unique_id=2136968812]
 shape = SubResource("Shape_press")

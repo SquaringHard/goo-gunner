@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c47046a2gwy73"
-path="res://.godot/imported/robot1_idle.png-d21531bf449361f45ea23859d4684eb9.ctex"
+uid="uid://ceu8l4undmh36"
+path="res://.godot/imported/robot1.png-bf85e86d3ab4020fc7bd0835e1423b96.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://enemies/robot1_idle.png"
-dest_files=["res://.godot/imported/robot1_idle.png-d21531bf449361f45ea23859d4684eb9.ctex"]
+source_file="res://enemies/robot1.png"
+dest_files=["res://.godot/imported/robot1.png-bf85e86d3ab4020fc7bd0835e1423b96.ctex"]
 
 [params]
 
