@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dyjptvbj3sdhh"
-path="res://.godot/imported/robot2_aiming.png-cae356dfaa5e1ada8b073b7ea9dca7b8.ctex"
+uid="uid://ddreutjrvian3"
+path="res://.godot/imported/robot2.png-99db3ad0b56161d63130c22a52ea687b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://enemies/robot2_aiming.png"
-dest_files=["res://.godot/imported/robot2_aiming.png-cae356dfaa5e1ada8b073b7ea9dca7b8.ctex"]
+source_file="res://enemies/robot2.png"
+dest_files=["res://.godot/imported/robot2.png-99db3ad0b56161d63130c22a52ea687b.ctex"]
 
 [params]
 

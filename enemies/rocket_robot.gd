@@ -7,7 +7,8 @@ extends Robot
 ## AIMING: player in sight; after `rest_time` it fires a rocket straight at the player,
 ##         then rests `rest_time` again before the next one, as long as it sees him.
 ## DEAD:   shot by goo: glued, harmless, solid, grabbable; falls when dropped.
-## Touching it while alive kills the player.
+## Touching it while alive kills the player. While aiming, a red line of sight (Sight)
+## points at the player.
 
 enum Mode { IDLE, AIMING }
 
@@ -16,12 +17,17 @@ const ROCKET_SCENE := preload("res://enemies/rocket.tscn")
 @export var detect_range := 700.0     ## px
 @export var rest_time := 1.0          ## sec between seeing the player / shots
 @export var rocket_speed := 450.0     ## px/s
-@export var idle_texture: Texture2D = preload("res://enemies/robot2_idle.png")
-@export var aiming_texture: Texture2D = preload("res://enemies/robot2_aiming.png")
-@export var dead_texture: Texture2D = preload("res://enemies/robot2_dead.png")
+
+# Frames of the sprite sheet (robot2.png).
+const FRAME_IDLE := 0
+const FRAME_AIMING := 1
+const FRAME_DEAD := 2
 
 var mode := Mode.IDLE
 var _timer := 0.0
+
+## Red line of sight to the player while aiming.
+@onready var sight: Line2D = $Sight
 
 func _ready() -> void:
 	super()
@@ -45,6 +51,7 @@ func _aim_process(delta: float) -> void:
 	if mode == Mode.IDLE:
 		_set_mode(Mode.AIMING)
 		_timer = rest_time
+	sight.points = [Vector2.ZERO, to_local(player.global_position)]
 	_timer -= delta
 	if _timer <= 0.0:
 		_fire(player.global_position)
@@ -60,12 +67,14 @@ func _fire(target: Vector2) -> void:
 
 func _set_mode(m: Mode) -> void:
 	mode = m
+	sight.visible = m == Mode.AIMING
 	match m:
-		Mode.IDLE: sprite.texture = idle_texture
-		Mode.AIMING: sprite.texture = aiming_texture
+		Mode.IDLE: sprite.frame = FRAME_IDLE
+		Mode.AIMING: sprite.frame = FRAME_AIMING
 
 func _on_die() -> void:
-	sprite.texture = dead_texture
+	sight.visible = false
+	sprite.frame = FRAME_DEAD
 
 func reset() -> void:
 	super()
