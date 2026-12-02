@@ -8,6 +8,8 @@ extends Node2D
 const CAMERA_SLIDE_TIME := 0.35
 const FLASH_ALPHA := 0.8       # death flash: starting opacity of the white screen
 const FLASH_TIME := 0.35       # sec to fade out
+const BLOCK_TILESET := preload("res://levels/block_tileset.tres")
+const BLOCK_DRAWER := preload("res://levels/block_drawer.gd")
 
 var levels: Array[Level] = []
 @onready var camera: Camera2D = $Camera2D
@@ -30,6 +32,36 @@ func _ready() -> void:
 	add_child(layer)
 	for child in $Levels.get_children():
 		if child is Level: levels.append(child)
+	_merge_level_tiles()
+
+## Merge each level scene's Tiles into one shared runtime TileMapLayer so boundaries
+## autotile seamlessly, SurfaceGraph spans continuously, and shared columns don't double up.
+func _merge_level_tiles() -> void:
+	var merged := get_node_or_null("Tiles") as TileMapLayer
+	if merged == null:
+		merged = TileMapLayer.new()
+		merged.name = "Tiles"
+		merged.self_modulate = Color(1, 1, 1, 0)
+		merged.position = Vector2(-32, 0)
+		merged.scale = Vector2(2, 2)
+		merged.tile_set = BLOCK_TILESET
+		var blocks := Node2D.new()
+		blocks.name = "Blocks"
+		blocks.set_script(BLOCK_DRAWER)
+		merged.add_child(blocks)
+		add_child(merged)
+		move_child(merged, 1)
+	for lvl in levels:
+		var tm := lvl.get_node_or_null("Tiles") as TileMapLayer
+		if tm == null: continue
+		for cell: Vector2i in tm.get_used_cells():
+			var world_pos := tm.to_global(tm.map_to_local(cell))
+			var target_cell := merged.local_to_map(merged.to_local(world_pos))
+			merged.set_cell(target_cell, tm.get_cell_source_id(cell), tm.get_cell_atlas_coords(cell), tm.get_cell_alternative_tile(cell))
+		tm.get_parent().remove_child(tm)
+		tm.queue_free()
+	var drawer := merged.get_node_or_null("Blocks") as Node2D
+	if drawer: drawer.queue_redraw()
 
 func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Node2D

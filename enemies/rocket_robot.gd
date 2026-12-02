@@ -15,8 +15,8 @@ enum Mode { IDLE, AIMING }
 const ROCKET_SCENE := preload("res://enemies/rocket.tscn")
 
 @export var detect_range := 700.0     ## px
-@export var rest_time := 1.0          ## sec between seeing the player / shots
-@export var rocket_speed := 450.0     ## px/s
+@export var rest_time := 2.0          ## sec between seeing the player / shots
+@export var rocket_speed := 200.0     ## px/s
 
 # Frames of the sprite sheet (robot2.png).
 const FRAME_IDLE := 0

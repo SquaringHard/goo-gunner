@@ -240,9 +240,19 @@ static func snap_to_surface(node: Node2D, half: float) -> void:
 	if _snapping: return   # our own move below re-triggers the transform notification
 	var root := node.get_tree().edited_scene_root if node.get_tree() else null
 	if root == null or not root.is_ancestor_of(node): return
-	var nodes := root.find_children("*", "TileMapLayer", true, false)
-	if nodes.is_empty(): return
-	var tm := nodes[0] as TileMapLayer
+	var tm: TileMapLayer = null
+	var p := node.get_parent()
+	while p != null:
+		var sibling := p.get_node_or_null("Tiles") as TileMapLayer
+		if sibling:
+			tm = sibling
+			break
+		if p == root: break
+		p = p.get_parent()
+	if tm == null:
+		var nodes := root.find_children("*", "TileMapLayer", true, false)
+		if nodes.is_empty(): return
+		tm = nodes[0] as TileMapLayer
 	var n := snap_axis(Vector2.UP.rotated(node.rotation))
 	var step := Vector2i(n)
 	var cell := tm.local_to_map(tm.to_local(node.global_position))

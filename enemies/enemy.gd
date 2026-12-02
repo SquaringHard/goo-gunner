@@ -113,9 +113,12 @@ func _locate_on_graph() -> bool:
 	return _loop >= 0
 
 func _level() -> TileMapLayer:
-	if _tiles == null:
-		var nodes := get_tree().current_scene.find_children("*", "TileMapLayer", true, false)
-		if not nodes.is_empty(): _tiles = nodes[0]
+	if _tiles == null or not is_instance_valid(_tiles):
+		var root := get_tree().current_scene
+		_tiles = root.get_node_or_null("Tiles") as TileMapLayer if root else null
+		if _tiles == null and root:
+			var nodes := root.find_children("*", "TileMapLayer", true, false)
+			if not nodes.is_empty(): _tiles = nodes[0]
 	return _tiles
 
 # ---------------------------------------------------------------- death
