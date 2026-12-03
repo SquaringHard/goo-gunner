@@ -59,7 +59,9 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if Input.is_action_just_pressed("grab"):
-		if carried: drop_carried()
+		if carried:
+			drop_carried()
+			Sfx.play(&"drop", -6.0)
 		else: _try_grab()
 
 	var goo := _goo if _goo_grace <= 0.0 and is_instance_valid(_goo) else null
@@ -72,7 +74,9 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_pressed("move_left"): dir -= 1.0
 	if Input.is_action_pressed("move_right"): dir += 1.0
 
-	if is_on_floor() and Input.is_action_pressed("jump"): velocity.y = JUMP_VELOCITY
+	if is_on_floor() and Input.is_action_pressed("jump"):
+		velocity.y = JUMP_VELOCITY
+		Sfx.play(&"jump", -6.0)
 
 	if absf(velocity.x) > SPEED:
 		# Carrying propulsion momentum: decelerate toward walk speed instead of snapping.
@@ -92,8 +96,12 @@ func _animate(delta: float, dir: float) -> void:
 		_walk_time = 0.0
 		_set_texture(TEX_JUMP)
 	elif dir != 0.0:
+		var prev_step := int(_walk_time / WALK_FRAME_TIME)
 		_walk_time += delta
-		_set_texture(TEX_WALK[int(_walk_time / WALK_FRAME_TIME) % TEX_WALK.size()])
+		var cur_step := int(_walk_time / WALK_FRAME_TIME)
+		if cur_step != prev_step and cur_step % 2 == 1:
+			Sfx.play(&"footstep", -12.0, 0.12)
+		_set_texture(TEX_WALK[cur_step % TEX_WALK.size()])
 	else:
 		_walk_time = 0.0
 		_set_texture(TEX_IDLE)
@@ -116,10 +124,12 @@ func _push_bodies(dir: float, delta: float) -> void:
 ## killing it. Returns true if a bounce happened.
 func _move_with_bounce() -> bool:
 	var v_before := velocity
+	var was_goo := _goo != null
 	move_and_slide()
 	_goo = _touching_goo()
 	if _goo:
 		# Goo catches you instead of bouncing (momentum is killed next frame).
+		if not was_goo: Sfx.play(&"goo_stick", -6.0)
 		velocity = Vector2.ZERO
 		propelled = false
 		return false
@@ -136,6 +146,7 @@ func _move_with_bounce() -> bool:
 	if bounced:
 		velocity = v_new
 		propelled = false   # one bounce per shot; next impact stops normally
+		Sfx.play(&"bounce", -4.0)
 	return bounced
 
 ## On goo: stuck in place, can't move or fall. Jump (or shoot) to get off.
@@ -148,6 +159,7 @@ func _stuck_process(goo: GooSplat) -> void:
 		var jump_dir := n if absf(n.x) < 0.5 else (n + Vector2.UP).normalized()
 		velocity = jump_dir * -JUMP_VELOCITY
 		_goo_grace = GOO_GRACE
+		Sfx.play(&"jump", -6.0)
 		move_and_slide()
 
 func _touching_goo() -> GooSplat:
@@ -175,6 +187,7 @@ func _try_grab() -> void:
 	if best:
 		carried = best
 		best.grab(self)
+		Sfx.play(&"grab", -5.0)
 
 ## Put the carried entity down in front of us (facing side) if there's room,
 ## otherwise let it fall from above our head.
@@ -202,6 +215,7 @@ func die() -> void:
 	effect.global_position = global_position
 	get_tree().current_scene.add_child(effect)
 	_respawn_timer = RESPAWN_DELAY
+	Sfx.play(&"player_death", -2.0, 0.04)
 	_flash()
 
 func _flash() -> void:

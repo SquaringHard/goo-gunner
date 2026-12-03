@@ -34,6 +34,7 @@ func _physics_process(delta: float) -> void:
 
 func _fire(dir: Vector2) -> void:
 	_cooldown_left = COOLDOWN
+	Sfx.play(&"goo_shot", -4.0, 0.08)
 	var origin := global_position
 	var space := get_world_2d().direct_space_state
 	var exclude: Array[RID] = []

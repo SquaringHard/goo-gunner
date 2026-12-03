@@ -31,6 +31,7 @@ func _notification(what: int) -> void:
 		GooBody.snap_to_surface(self, ($CollisionShape2D.shape as RectangleShape2D).size.y * 0.5)
 
 func press() -> void:
+	Sfx.play(&"button", -4.0, 0.03)
 	var d := _door()
 	if d:
 		d.open()

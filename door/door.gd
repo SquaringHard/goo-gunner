@@ -35,13 +35,16 @@ func _ready() -> void:
 
 ## Open now (or keep open for another OPEN_TIME if already open).
 func open() -> void:
+	if not is_open(): Sfx.play(&"door_open", -6.0, 0.04)
 	_timer = OPEN_TIME
 
 func is_open() -> bool:
 	return _timer > 0.0
 
 func _physics_process(delta: float) -> void:
-	if closes_behind and _gate_open and _player_passed(): _gate_open = false
+	if closes_behind and _gate_open and _player_passed():
+		_gate_open = false
+		Sfx.play(&"door_open", -7.0, 0.04)
 	var target := 1.0 if closes_behind and _gate_open else 0.0
 	if _timer > 0.0:
 		_timer -= delta

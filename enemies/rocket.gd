@@ -50,6 +50,7 @@ func _explode() -> void:
 	if _exploded:
 		return
 	_exploded = true
+	Sfx.play(&"explosion", -3.0, 0.08)
 	$Sprite2D.visible = false
 	var boom := $Explosion as Sprite2D
 	boom.visible = true
