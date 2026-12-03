@@ -7,6 +7,8 @@ extends Area2D
 const LAYER := 32                      # physics layer 6 "goo"
 const GROUP := &"goo_splat"
 const BLOCK := 32.0
+const LIFETIME := 8.0                  # sec before the goo patch despawns
+const FADE_TIME := 1.0                 # sec fade-out at the end of LIFETIME
 ## One is picked at random per splat. Drawn with its top row on the gooed face,
 ## centered on the block, cropped to its visible pixels. The sprite is wider than a
 ## block; on a side where the neighbouring block (along the face) is air, it's
@@ -19,12 +21,23 @@ const TEXTURES: Array[Texture2D] = [
 
 ## Outward normal of the gooed face, snapped to an axis.
 var normal := Vector2.UP
+var _despawn_tween: Tween
 
 static var _scene: PackedScene
 static var _used_rects := {}   # Texture2D -> Rect2i of visible pixels
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	refresh()
+
+## Start (or restart) the despawn timer for this goo patch.
+func refresh() -> void:
+	if _despawn_tween: _despawn_tween.kill()
+	modulate.a = 1.0
+	_despawn_tween = create_tween()
+	_despawn_tween.tween_interval(maxf(LIFETIME - FADE_TIME, 0.0))
+	_despawn_tween.tween_property(self, "modulate:a", 0.0, FADE_TIME).set_ease(Tween.EASE_IN)
+	_despawn_tween.tween_callback(queue_free)
 
 ## Goo the face of the block at `point` hit by a shot travelling along `shot_dir`.
 ## Returns the new splat, or null if that face is already gooed.
@@ -50,6 +63,7 @@ static func spawn(parent: Node, surface: Object, point: Vector2, surface_normal:
 
 	for existing: GooSplat in parent.get_tree().get_nodes_in_group(GROUP):
 		if existing.normal == n and existing.global_position.distance_to(center) < 1.0:
+			existing.refresh()
 			return null
 
 	if _scene == null: _scene = load("res://goo/goo_splat.tscn")
