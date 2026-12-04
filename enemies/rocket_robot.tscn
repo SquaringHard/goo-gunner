@@ -12,7 +12,8 @@ size = Vector2(24, 24)
 [node name="RocketRobot" type="CharacterBody2D" unique_id=1549548435]
 collision_layer = 8
 script = ExtResource("1")
-rocket_speed = 5000.0
+rest_time = 0.5
+rocket_speed = 2000.0
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1273155900]
 scale = Vector2(2, 2)

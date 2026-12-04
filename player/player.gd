@@ -1,31 +1,34 @@
 extends CharacterBody2D
 
-const BLOCK := 32.0                     # px per block (16px tile scaled x2)
+const BLOCK := Level.BLOCK                    # px per block (16px tile scaled x2)
 const SPEED := 150.0
-const JUMP_VELOCITY := -390.0
+const JUMP_VELOCITY := -400.0
 
 # Goo gun propulsion (GDD values, in blocks)
-const PROPEL_SPEED := 30.0 * BLOCK      # added opposite to aim on each shot
-const PROPEL_DECEL := 20.0 * BLOCK      # px/s^2, bleeds horizontal speed above walk speed
+const PROPEL_SPEED := 20.0 * BLOCK      # added opposite to aim on each shot
+const PROPEL_DECEL := 15.0 * BLOCK      # px/s^2, bleeds horizontal speed above walk speed
 const BOUNCE_FACTOR := 1.6              # v_new = v_old - 1.6 * v_ortho
 const BOUNCE_MIN_SPEED := 100.0         # px/s, slower impacts just stop (no endless micro-bounces)
 const GOO_GRACE := 0.2                  # sec after jumping/shooting off goo before it can grab you again
-const GRAB_RANGE := 12.0                # px gap between us and an entity we can pick up
+const GRAB_RANGE := 32.0                # px gap between us and an entity we can pick up
 const RESPAWN_DELAY := 0.4              # sec lying dead before respawning
 const WALK_FRAME_TIME := 0.15           # sec per walk frame
 
-const TEX_IDLE := preload("res://player/guy0.png")
-const TEX_WALK: Array[Texture2D] = [preload("res://player/guy0.png"), preload("res://player/guy1.png")]
-const TEX_JUMP := preload("res://player/guy_jump.png")
+# Frames of guy.png (horizontal strip).
+const FRAME_IDLE := 0
+const FRAME_WALK: Array[int] = [0, 1]
+const FRAME_JUMP := 2
 const DEATH_EFFECT := preload("res://player/death_effect.tscn")
 
 var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var dead := false
+## Cheat (F1): nothing kills us.
+var invincible := false
 var _respawn_timer := 0.0
 var _walk_time := 0.0
 var spawn_point: Vector2
 ## True after a goo shot until the player settles on the floor at normal speed.
-## Only propelled impacts bounce, so normal jumping/landing feels the same as before.
+## Only propelled impacts bounce; normal jumping/landing doesn't.
 var propelled := false
 var _goo_grace := 0.0
 ## Goo we were touching after last frame's move (reused this frame instead of querying again).
@@ -41,6 +44,7 @@ func _ready() -> void:
 	spawn_point = global_position
 	add_to_group(&"player")
 	goo_gun.fired.connect(_on_goo_fired)
+	$Hurtbox.body_entered.connect(func(_spikes: Node) -> void: die())   # spike tiles
 
 func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("restart"):
@@ -67,7 +71,7 @@ func _physics_process(delta: float) -> void:
 	var goo := _goo if _goo_grace <= 0.0 and is_instance_valid(_goo) else null
 	if goo:
 		_stuck_process(goo)
-		_set_texture(TEX_IDLE)
+		sprite.frame = FRAME_IDLE
 		return
 
 	var dir := 0.0
@@ -94,20 +98,17 @@ func _physics_process(delta: float) -> void:
 func _animate(delta: float, dir: float) -> void:
 	if not is_on_floor():
 		_walk_time = 0.0
-		_set_texture(TEX_JUMP)
+		sprite.frame = FRAME_JUMP
 	elif dir != 0.0:
 		var prev_step := int(_walk_time / WALK_FRAME_TIME)
 		_walk_time += delta
 		var cur_step := int(_walk_time / WALK_FRAME_TIME)
 		if cur_step != prev_step and cur_step % 2 == 1:
 			Sfx.play(&"footstep", -12.0, 0.12)
-		_set_texture(TEX_WALK[cur_step % TEX_WALK.size()])
+		sprite.frame = FRAME_WALK[cur_step % FRAME_WALK.size()]
 	else:
 		_walk_time = 0.0
-		_set_texture(TEX_IDLE)
-
-func _set_texture(tex: Texture2D) -> void:
-	if sprite.texture != tex: sprite.texture = tex
+		sprite.frame = FRAME_IDLE
 
 ## Walking into the side of a box / dead robot pushes it at walk speed.
 func _push_bodies(dir: float, delta: float) -> void:
@@ -146,7 +147,7 @@ func _move_with_bounce() -> bool:
 	if bounced:
 		velocity = v_new
 		propelled = false   # one bounce per shot; next impact stops normally
-		Sfx.play(&"bounce", -4.0)
+		Sfx.play(&"bounce")
 	return bounced
 
 ## On goo: stuck in place, can't move or fall. Jump (or shoot) to get off.
@@ -166,7 +167,7 @@ func _touching_goo() -> GooSplat:
 	if _goo_grace > 0.0: return null
 	return GooSplat.find_touching(self, collision_box)
 
-func _on_goo_fired(direction: Vector2, _hit_pos: Vector2, _hit_normal: Vector2, _collider: Object) -> void:
+func _on_goo_fired(direction: Vector2) -> void:
 	velocity -= direction * PROPEL_SPEED
 	propelled = true
 	_goo_grace = GOO_GRACE
@@ -207,7 +208,7 @@ func drop_carried() -> void:
 	if fits: body.global_position = target
 
 func die() -> void:
-	if dead: return
+	if dead or invincible: return
 	drop_carried()
 	dead = true
 	sprite.visible = false
@@ -235,6 +236,6 @@ func respawn() -> void:
 	velocity = Vector2.ZERO
 	global_position = spawn_point
 
-## Call from a checkpoint to change where the player respawns.
+## Where the player respawns (set by World on reaching a new level).
 func set_checkpoint(point: Vector2) -> void:
 	spawn_point = point

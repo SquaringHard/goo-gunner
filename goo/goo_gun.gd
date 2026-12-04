@@ -2,10 +2,10 @@ class_name GooGun
 extends Node2D
 ## Hit-scan goo gun. Aims at the mouse, fires on left click.
 
-## Emitted on every shot. `collider` is null if nothing was hit.
-signal fired(direction: Vector2, hit_position: Vector2, hit_normal: Vector2, collider: Object)
+## Emitted on every shot.
+signal fired(direction: Vector2)
 
-const COOLDOWN := 0.125          # sec, max 8 shots/sec
+const COOLDOWN := 0.25           # sec, max 4 shots/sec
 ## Solid level pieces in this group never get goo splats (e.g. doors that move).
 const NO_GOO_GROUP := &"no_goo"
 const MAX_RANGE := 10000.0       # px, "infinite" range
@@ -70,7 +70,7 @@ func _fire(dir: Vector2) -> void:
 	if collider and collider.has_method("goo_hit"): collider.goo_hit(dir)   # level pieces that react to shots (e.g. windows)
 	elif collider is TileMapLayer or (collider is StaticBody2D and not collider.is_in_group(NO_GOO_GROUP)):
 		GooSplat.spawn(get_tree().current_scene, collider, hit_pos, hit_normal, dir)
-	fired.emit(dir, hit_pos, hit_normal, collider)
+	fired.emit(dir)
 
 ## Sweeps the shot circle from `origin` along `dir` for `length` px.
 ## Returns {} or {point, normal, collider, rid, distance} for the first hit.

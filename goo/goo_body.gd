@@ -30,7 +30,9 @@ var _start_layer: int
 ## Whether we're solid for the player (when not carried).
 @export var solid := false
 var _start_solid := false
-var _player_body: PhysicsBody2D
+var _player_body: PhysicsBody2D      # looked up once (see _player)
+var _player_box: CollisionShape2D
+var _fit_query: PhysicsShapeQueryParameters2D
 ## The player is (partly) inside us, e.g. we were dropped/pushed/fell onto them: we're
 ## not solid for them until they're out, so they don't get shoved or trapped.
 var _passing_player := false
@@ -141,12 +143,13 @@ func grab(by: CollisionObject2D) -> void:
 ## overlapping anything we collide with.
 func fits_at(pos: Vector2, rot := NAN) -> bool:
 	if is_nan(rot): rot = rotation
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = collision_box.shape
-	query.transform = Transform2D(rot, pos) * collision_box.transform
-	query.collision_mask = collision_mask
-	query.exclude = [get_rid()]
-	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+	if _fit_query == null:
+		_fit_query = PhysicsShapeQueryParameters2D.new()
+		_fit_query.exclude = [get_rid()]
+	_fit_query.shape = collision_box.shape
+	_fit_query.transform = Transform2D(rot, pos) * collision_box.transform
+	_fit_query.collision_mask = collision_mask
+	return get_world_2d().direct_space_state.intersect_shape(_fit_query, 1).is_empty()
 
 ## Dropped: falls under gravity from where it is.
 func release() -> void:
@@ -189,13 +192,17 @@ func _update_platform(now := false) -> void:
 	_platform_shape.disabled = not on
 	PhysicsServer2D.body_set_state(platform.get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM, platform.global_transform)
 
+## The player (and its CollisionBox in _player_box), or null if there's none.
+func _player() -> PhysicsBody2D:
+	if not is_instance_valid(_player_body):
+		_player_body = get_tree().get_first_node_in_group(&"player") as PhysicsBody2D
+		if _player_body: _player_box = _player_body.get_node("CollisionBox")
+	return _player_body
+
 ## Let the player pass through us while they're inside us (see _passing_player).
 func _update_player_pass() -> void:
-	if _platform_shape == null: return
-	if _player_body == null:
-		_player_body = get_tree().get_first_node_in_group(&"player") as PhysicsBody2D
-		if _player_body == null: return
-	var inside := _blocks_player() and world_rect().grow(-1.0).intersects(box_rect(_player_body.get_node("CollisionBox")))
+	if _platform_shape == null or _player() == null: return
+	var inside := _blocks_player() and world_rect().grow(-1.0).intersects(box_rect(_player_box))
 	if inside == _passing_player: return
 	_passing_player = inside
 	var platform := _platform_shape.get_parent() as PhysicsBody2D
@@ -240,9 +247,8 @@ static func snap_to_surface(node: Node2D, half: float) -> void:
 	if _snapping: return   # our own move below re-triggers the transform notification
 	var root := node.get_tree().edited_scene_root if node.get_tree() else null
 	if root == null or not root.is_ancestor_of(node): return
-	var nodes := root.find_children("*", "TileMapLayer", true, false)
-	if nodes.is_empty(): return
-	var tm := nodes[0] as TileMapLayer
+	var tm := find_tilemap(root)
+	if tm == null: return
 	var n := snap_axis(Vector2.UP.rotated(node.rotation))
 	var step := Vector2i(n)
 	var cell := tm.local_to_map(tm.to_local(node.global_position))
@@ -270,6 +276,11 @@ static func snap_to_surface(node: Node2D, half: float) -> void:
 	node.rotation = n.angle() + PI / 2.0
 	node.global_position = pos
 	_snapping = false
+
+## The level tilemap: the first TileMapLayer under `root` ("Tiles", before "Spikes"), or null.
+static func find_tilemap(root: Node) -> TileMapLayer:
+	var nodes := root.find_children("*", "TileMapLayer", true, false)
+	return null if nodes.is_empty() else nodes[0] as TileMapLayer
 
 ## `v` snapped to the closest of up/down/left/right (zero -> up).
 static func snap_axis(v: Vector2) -> Vector2:

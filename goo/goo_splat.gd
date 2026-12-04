@@ -6,42 +6,29 @@ extends Area2D
 
 const LAYER := 32                      # physics layer 6 "goo"
 const GROUP := &"goo_splat"
-const BLOCK := 32.0
-const LIFETIME := 8.0                  # sec before the goo patch despawns
-const FADE_TIME := 1.0                 # sec fade-out at the end of LIFETIME
-## One is picked at random per splat. Drawn with its top row on the gooed face,
-## centered on the block, cropped to its visible pixels. The sprite is wider than a
-## block; on a side where the neighbouring block (along the face) is air, it's
-## clipped at the block's edge instead of hanging over.
-const TEXTURES: Array[Texture2D] = [
-	preload("res://goo/goo1.png"),
-	preload("res://goo/goo2.png"),
-	preload("res://goo/goo3.png"),
-]
+const BLOCK := Level.BLOCK
+## Sprite sheet of FRAMES equal cells side by side; one cell is picked at random per
+## splat. Drawn with its top row on the gooed face, centered on the block, cropped to
+## its visible pixels. The sprite is wider than a block; on a side where the
+## neighbouring block (along the face) is air, it's clipped at the block's edge
+## instead of hanging over.
+const TEXTURE: Texture2D = preload("res://levels/goo.png")
+const FRAMES := 3
 
 ## Outward normal of the gooed face, snapped to an axis.
 var normal := Vector2.UP
-var _despawn_tween: Tween
 
 static var _scene: PackedScene
-static var _used_rects := {}   # Texture2D -> Rect2i of visible pixels
+static var _used_rects: Array[Rect2i] = []   # per frame: visible pixels, in sheet coords
+static var _probes := {}                     # find_touching: probe shape per size
+static var _touch_query: PhysicsShapeQueryParameters2D
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	refresh()
-
-## Start (or restart) the despawn timer for this goo patch.
-func refresh() -> void:
-	if _despawn_tween: _despawn_tween.kill()
-	modulate.a = 1.0
-	_despawn_tween = create_tween()
-	_despawn_tween.tween_interval(maxf(LIFETIME - FADE_TIME, 0.0))
-	_despawn_tween.tween_property(self, "modulate:a", 0.0, FADE_TIME).set_ease(Tween.EASE_IN)
-	_despawn_tween.tween_callback(queue_free)
 
 ## Goo the face of the block at `point` hit by a shot travelling along `shot_dir`.
-## Returns the new splat, or null if that face is already gooed.
-static func spawn(parent: Node, surface: Object, point: Vector2, surface_normal: Vector2, shot_dir: Vector2) -> GooSplat:
+## Does nothing if that face is already gooed.
+static func spawn(parent: Node, surface: Object, point: Vector2, surface_normal: Vector2, shot_dir: Vector2) -> void:
 	var n := GooBody.snap_axis(surface_normal)
 	var center: Vector2
 	var clip_left := false    # in the splat's own frame (+x = along the face)
@@ -63,8 +50,7 @@ static func spawn(parent: Node, surface: Object, point: Vector2, surface_normal:
 
 	for existing: GooSplat in parent.get_tree().get_nodes_in_group(GROUP):
 		if existing.normal == n and existing.global_position.distance_to(center) < 1.0:
-			existing.refresh()
-			return null
+			return
 
 	if _scene == null: _scene = load("res://goo/goo_splat.tscn")
 	var splat: GooSplat = _scene.instantiate()
@@ -72,14 +58,18 @@ static func spawn(parent: Node, surface: Object, point: Vector2, surface_normal:
 	splat.position = center
 	splat.rotation = n.angle() + PI / 2.0
 	parent.add_child(splat)
-	splat._set_look(TEXTURES.pick_random(), clip_left, clip_right)
-	return splat
+	splat._set_look(randi() % FRAMES, clip_left, clip_right)
 
-func _set_look(tex: Texture2D, clip_left: bool, clip_right: bool) -> void:
+func _set_look(frame: int, clip_left: bool, clip_right: bool) -> void:
 	var sprite := $Sprite2D as Sprite2D
-	if not _used_rects.has(tex): _used_rects[tex] = tex.get_image().get_used_rect()
-	var used: Rect2i = _used_rects[tex]
-	sprite.texture = tex
+	if _used_rects.is_empty():
+		var img := TEXTURE.get_image()
+		var cell := Vector2i(img.get_width() / FRAMES, img.get_height())
+		for i in FRAMES:
+			var r := img.get_region(Rect2i(Vector2i(cell.x * i, 0), cell)).get_used_rect()
+			_used_rects.append(Rect2i(r.position + Vector2i(cell.x * i, 0), r.size))
+	var used: Rect2i = _used_rects[frame]
+	sprite.texture = TEXTURE
 	sprite.centered = false
 	sprite.region_enabled = true
 	# Texture x of the block's center and edges.
@@ -97,15 +87,20 @@ func _set_look(tex: Texture2D, clip_left: bool, clip_right: bool) -> void:
 static func find_touching(body: CollisionObject2D, shape_node: CollisionShape2D, grow := 0.5) -> GooSplat:
 	var rect := shape_node.shape as RectangleShape2D
 	if rect == null: return null
-	var probe := RectangleShape2D.new()
-	probe.size = rect.size + Vector2(grow, grow) * 2.0
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = probe
-	query.transform = shape_node.global_transform
-	query.collision_mask = LAYER
-	query.collide_with_areas = true
-	query.collide_with_bodies = false
-	var hits := body.get_world_2d().direct_space_state.intersect_shape(query, 8)
+	var size := rect.size + Vector2(grow, grow) * 2.0
+	var probe: RectangleShape2D = _probes.get(size)
+	if probe == null:
+		probe = RectangleShape2D.new()
+		probe.size = size
+		_probes[size] = probe
+	if _touch_query == null:
+		_touch_query = PhysicsShapeQueryParameters2D.new()
+		_touch_query.collision_mask = LAYER
+		_touch_query.collide_with_areas = true
+		_touch_query.collide_with_bodies = false
+	_touch_query.shape = probe
+	_touch_query.transform = shape_node.global_transform
+	var hits := body.get_world_2d().direct_space_state.intersect_shape(_touch_query, 8)
 	var best: GooSplat = null
 	var best_dist := INF
 	for hit in hits:

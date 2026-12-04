@@ -11,12 +11,16 @@ const FLASH_TIME := 0.35       # sec to fade out
 
 var levels: Array[Level] = []
 @onready var camera: Camera2D = $Camera2D
+@onready var bg: ColorRect = $Background
+@onready var bg2: ColorRect = $Background2
 
 var _view := -1          # level the camera shows
 var _checkpoint := -1    # furthest level reached
 var _tween: Tween
 var _flash_rect: ColorRect
 var _flash_tween: Tween
+var _player: Node2D                 # looked up once
+var _player_box: CollisionShape2D
 
 func _ready() -> void:
 	add_to_group(&"world")
@@ -32,12 +36,16 @@ func _ready() -> void:
 		if child is Level: levels.append(child)
 
 func _physics_process(_delta: float) -> void:
-	var player := get_tree().get_first_node_in_group(&"player") as Node2D
-	if player == null: return
-	var i := _level_for(GooBody.box_rect(player.get_node("CollisionBox")), player.global_position)
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group(&"player") as Node2D
+		if _player == null: return
+		_player_box = _player.get_node("CollisionBox")
+	var player := _player
+	var i := _level_for(GooBody.box_rect(_player_box), player.global_position)
 	if i == -1: return
 	if i != _view:
 		var first := _view == -1
+		_move_backgrounds(_view, i)
 		_view = i
 		_move_camera(levels[i].bounds().get_center(), first)
 	if i > _checkpoint:
@@ -67,6 +75,15 @@ func _level_at(point: Vector2) -> int:
 	for i in levels.size():
 		if levels[i].bounds().has_point(point): return i
 	return -1
+
+## Snap the 2 backgrounds: one on the level being left, one on the level being entered
+## (so the camera slide is covered). On the first level: that level and the one to its right.
+func _move_backgrounds(from: int, to: int) -> void:
+	if from < 0:   # first level
+		from = to
+		to = mini(to + 1, levels.size() - 1)
+	bg.global_position = levels[from].bounds().position
+	bg2.global_position = levels[to].bounds().position
 
 func _move_camera(target: Vector2, instant: bool) -> void:
 	if _tween: _tween.kill()

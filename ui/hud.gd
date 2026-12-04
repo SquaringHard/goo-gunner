@@ -12,7 +12,6 @@ extends CanvasLayer
 @onready var countdown_label: Label = $Countdown
 @onready var notice_label: Label = $Notice
 
-const MENU_SCENE := "res://ui/menu.tscn"
 const COUNTDOWN := 3.0   # sec
 const GO_SHOWN := 0.6    # sec "GO!" stays up
 const NOTICE_TIME := 3.0 # sec a notice (e.g. "Opponent left") stays up
@@ -61,12 +60,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_tree().paused = false
 			if _online:
 				Net.leave()
-				get_tree().change_scene_to_file(MENU_SCENE)
+				get_tree().change_scene_to_file(Net.MENU_SCENE)
 			else: get_tree().reload_current_scene()
 		return
 	if event.is_action_pressed("pause"):
 		toggle_pause()
 		get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
+		_toggle_invincible()
+
+## Cheat (F1): player can't die.
+func _toggle_invincible() -> void:
+	var player := get_tree().get_first_node_in_group(&"player")
+	if player == null: return
+	player.invincible = not player.invincible
+	_notice("Invincible: " + ("ON" if player.invincible else "OFF"))
+
+func _notice(text: String) -> void:
+	notice_label.text = text
+	_notice_left = NOTICE_TIME
 
 func toggle_pause() -> void:
 	if won or Net.racing: return
@@ -99,8 +111,7 @@ func _on_opponent_finished() -> void:
 
 ## Opponent gone mid-race: say so; keep playing alone.
 func _on_disconnected(reason: String) -> void:
-	notice_label.text = reason
-	_notice_left = NOTICE_TIME
+	_notice(reason)
 	if won: _show_race_result()
 
 func is_mouse_on_ui() -> bool:

@@ -57,9 +57,9 @@ func _draw() -> void:
 				var transpose := false
 				if not h and not v:
 					kind = OUT_CORNER
-				elif h and not v:
+				elif not v:
 					kind = SIDE                    # border along the top/bottom
-				elif v and not h:
+				elif not h:
 					kind = SIDE                    # border along the left/right
 					transpose = true
 				elif not d:

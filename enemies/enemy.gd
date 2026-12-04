@@ -2,7 +2,7 @@
 extends Robot
 ## Running robot (shared robot behaviour: see Robot).
 ## WAIT:   idle on its surface (harmless). Wakes when the player is within
-##         `detect_range` with clear line of sight.
+##         `detect_range`, even through walls.
 ## CHASE:  crawls along the surfaces (floor/wall/ceiling) connected to the one it's on
 ##         (see SurfaceGraph), to the reachable spot closest to the player, taking the
 ##         shorter way round. Speeds up / slows down smoothly (`accel`). Never jumps or falls.
@@ -22,7 +22,7 @@ const FRAME_WAIT := 0
 const FRAME_ACTIVE := 1
 const FRAME_DEAD := 2
 
-@export var speed := 225.0                  ## px/s while chasing
+@export var speed := 500.0                  ## px/s while chasing
 @export var accel := 1200.0                 ## px/s², how fast it speeds up / slows down / turns around
 @export var detect_range := 140.0           ## px, wake-up distance
 
@@ -63,10 +63,8 @@ func _enter_wait() -> void:
 	sprite.frame = FRAME_WAIT
 
 func _wait_process() -> void:
-	var player := _player()
-	if player == null or player.get("dead") or not _sees(player, detect_range): return
+	if _target(detect_range) == null: return   # senses through walls
 	mode = Mode.CHASE
-	_v = 0.0
 	sprite.frame = FRAME_ACTIVE
 	hitbox.set_deferred("monitoring", true)
 	Sfx.play(&"robot_wake", -5.0, 0.06)
@@ -114,9 +112,7 @@ func _locate_on_graph() -> bool:
 	return _loop >= 0
 
 func _level() -> TileMapLayer:
-	if _tiles == null:
-		var nodes := get_tree().current_scene.find_children("*", "TileMapLayer", true, false)
-		if not nodes.is_empty(): _tiles = nodes[0]
+	if _tiles == null: _tiles = find_tilemap(get_tree().current_scene)
 	return _tiles
 
 # ---------------------------------------------------------------- death

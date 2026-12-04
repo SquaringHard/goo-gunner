@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://bv720jblt4hdp" path="res://box/box.png" id="2"]
 
 [sub_resource type="RectangleShape2D" id="Shape_collision"]
-size = Vector2(64, 64)
+size = Vector2(56, 56)
 
 [node name="Box" type="CharacterBody2D" unique_id=803083377]
 collision_layer = 8

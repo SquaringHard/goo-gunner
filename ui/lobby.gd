@@ -1,8 +1,6 @@
 extends Control
 ## Multiplayer lobby: host, or join the host's IP. Once connected the host starts the race.
 
-const MENU_SCENE := "res://ui/menu.tscn"
-
 @onready var ip_edit: LineEdit = $Box/IP
 @onready var status: Label = $Box/Status
 
@@ -31,7 +29,7 @@ func _on_connected() -> void:
 
 func _on_back() -> void:
 	Net.leave()
-	get_tree().change_scene_to_file(MENU_SCENE)
+	get_tree().change_scene_to_file(Net.MENU_SCENE)
 
 func _on_disconnected(reason: String) -> void:
 	_set_status(reason)

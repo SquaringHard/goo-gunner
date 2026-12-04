@@ -22,7 +22,7 @@ func _die() -> void:
 	dead = true
 	hitbox.set_deferred("monitoring", false)
 	set_solid(true)   # dead robots are solid (for the player and other solid bodies)
-	Sfx.play(&"robot_die", -4.0, 0.06)
+	Sfx.play(&"robot_die")
 	_on_die()
 
 ## Hook: just died (e.g. show the dead texture).
@@ -46,11 +46,18 @@ func reset() -> void:
 	dead = false
 	hitbox.set_deferred("monitoring", true)
 
-func _player() -> Node2D:
-	return get_tree().get_first_node_in_group(&"player") as Node2D
+var _ray: PhysicsRayQueryParameters2D
 
-## The player is within `max_dist` px with nothing of the level in between.
-func _sees(player: Node2D, max_dist: float) -> bool:
-	if global_position.distance_to(player.global_position) > max_dist: return false
-	var query := PhysicsRayQueryParameters2D.create(global_position, player.global_position, 1, [get_rid()])
-	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+## The living player within `max_dist` px (walls don't matter), or null.
+func _target(max_dist: float) -> Node2D:
+	var player := _player()
+	if player == null or player.get("dead"): return null
+	if global_position.distance_to(player.global_position) > max_dist: return null
+	return player
+
+## Nothing of the level between us and `player`.
+func _sees(player: Node2D) -> bool:
+	if _ray == null: _ray = PhysicsRayQueryParameters2D.create(Vector2.ZERO, Vector2.ZERO, 1, [get_rid()])
+	_ray.from = global_position
+	_ray.to = player.global_position
+	return get_world_2d().direct_space_state.intersect_ray(_ray).is_empty()

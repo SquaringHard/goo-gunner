@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cnidxyg0a0jf"
-path="res://.godot/imported/guy0.png-ae41a3765814ef3811f79ce6c25eaa52.ctex"
+uid="uid://bewtfkthboos1"
+path="res://.godot/imported/spike.png-3e1f2b7916fc5f06b5fc24e8ac973434.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://player/guy0.png"
-dest_files=["res://.godot/imported/guy0.png-ae41a3765814ef3811f79ce6c25eaa52.ctex"]
+source_file="res://enemies/spike.png"
+dest_files=["res://.godot/imported/spike.png-3e1f2b7916fc5f06b5fc24e8ac973434.ctex"]
 
 [params]
 

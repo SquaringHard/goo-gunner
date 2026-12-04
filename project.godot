@@ -75,6 +75,7 @@ grab={
 2d_physics/layer_5="player"
 2d_physics/layer_6="goo"
 2d_physics/layer_7="solid_entity"
+2d_physics/layer_8="spike"
 
 [physics]
 

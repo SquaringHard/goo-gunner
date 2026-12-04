@@ -1,0 +1,13 @@
+[gd_resource type="TileSet" format=3 uid="uid://bs5sv6eslq1tb"]
+
+[ext_resource type="Texture2D" uid="uid://bewtfkthboos1" path="res://enemies/spike.png" id="1"]
+
+[sub_resource type="TileSetAtlasSource" id="Atlas_spike"]
+texture = ExtResource("1")
+0:0/0 = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-8, 0, 8, 0, 8, 8, -8, 8)
+
+[resource]
+physics_layer_0/collision_layer = 128
+physics_layer_0/collision_mask = 0
+sources/0 = SubResource("Atlas_spike")

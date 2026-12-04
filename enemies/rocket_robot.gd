@@ -15,7 +15,7 @@ enum Mode { IDLE, AIMING }
 const ROCKET_SCENE := preload("res://enemies/rocket.tscn")
 
 @export var detect_range := 700.0     ## px
-@export var rest_time := 1.0          ## sec between seeing the player / shots
+@export var rest_time := 1.0          ## sec between shots
 @export var rocket_speed := 450.0     ## px/s
 
 # Frames of the sprite sheet (robot2.png).
@@ -44,8 +44,8 @@ func _physics_process(delta: float) -> void:
 	_aim_process(delta)
 
 func _aim_process(delta: float) -> void:
-	var player := _player()
-	if player == null or player.get("dead") or not _sees(player, detect_range):
+	var player := _target(detect_range)
+	if player == null or not _sees(player):
 		_set_mode(Mode.IDLE)
 		return
 	if mode == Mode.IDLE:
@@ -58,7 +58,7 @@ func _aim_process(delta: float) -> void:
 		_timer = rest_time
 
 func _fire(target: Vector2) -> void:
-	Sfx.play(&"rocket_fire", -4.0, 0.06)
+	Sfx.play(&"rocket_fire")
 	var dir := global_position.direction_to(target)
 	var rocket := ROCKET_SCENE.instantiate()
 	rocket.velocity = dir * rocket_speed

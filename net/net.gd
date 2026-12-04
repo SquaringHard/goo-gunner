@@ -9,6 +9,7 @@ signal opponent_finished          # opponent_time is now set
 const PORT := 7777
 const JOIN_TIMEOUT := 5000   # ms, give up joining when nobody answers
 const GAME_SCENE := "res://levels/main.tscn"
+const MENU_SCENE := "res://ui/menu.tscn"
 
 const GHOST_SEND_TIME := 0.05   # sec between our player's state updates to the opponent
 const GHOST_ALPHA := 0.5
@@ -60,15 +61,15 @@ func _process(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group(&"player")
 	if player == null: return
 	var sprite: Sprite2D = player.sprite
-	_ghost_state.rpc(sprite.global_position, sprite.texture.resource_path, sprite.flip_h, sprite.visible)
+	_ghost_state.rpc(sprite.global_position, sprite.frame, sprite.flip_h, sprite.visible)
 
 ## The opponent's player sprite this moment.
 @rpc("any_peer", "unreliable_ordered")
-func _ghost_state(pos: Vector2, texture_path: String, flip: bool, shown: bool) -> void:
+func _ghost_state(pos: Vector2, frame: int, flip: bool, shown: bool) -> void:
 	if not racing: return
 	if not is_instance_valid(_ghost) and not _make_ghost(pos): return
 	_ghost_target = pos
-	_ghost.texture = load(texture_path)
+	_ghost.frame = frame
 	_ghost.flip_h = flip
 	_ghost.visible = shown
 
@@ -78,6 +79,8 @@ func _make_ghost(pos: Vector2) -> bool:
 	if player == null: return false
 	var mine: Sprite2D = player.sprite
 	_ghost = Sprite2D.new()
+	_ghost.texture = mine.texture
+	_ghost.hframes = mine.hframes
 	_ghost.texture_filter = mine.texture_filter
 	_ghost.scale = mine.scale
 	_ghost.modulate.a = GHOST_ALPHA

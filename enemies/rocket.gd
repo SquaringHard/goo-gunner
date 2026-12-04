@@ -9,22 +9,22 @@ var velocity := Vector2.ZERO
 var _age := 0.0
 var _exploded := false
 
-@onready var _shape: Shape2D = $CollisionShape2D.shape
+var _query := PhysicsShapeQueryParameters2D.new()
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	_query.shape = $CollisionShape2D.shape
+	_query.collision_mask = collision_mask
+	_query.collide_with_areas = true
 
 func _physics_process(delta: float) -> void:
 	if _exploded:
 		return
 	# Sweep this frame's whole path (a fast rocket would otherwise skip over the player).
 	var motion := velocity * delta
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = _shape
+	var query := _query
 	query.transform = global_transform
 	query.motion = motion
-	query.collision_mask = collision_mask
-	query.collide_with_areas = true
 	var space := get_world_2d().direct_space_state
 	var hit_at: float = space.cast_motion(query)[1]
 	if hit_at < 1.0:
@@ -47,8 +47,6 @@ func _hit(what: Object) -> void:
 		target.die()
 
 func _explode() -> void:
-	if _exploded:
-		return
 	_exploded = true
 	Sfx.play(&"explosion", -3.0, 0.08)
 	$Sprite2D.visible = false
